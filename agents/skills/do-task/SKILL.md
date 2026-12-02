@@ -59,17 +59,24 @@ Every DB-related instruction below is tagged **(supabase only)**. In a non-supab
 7. **A scenario run is expensive; a live look is free.** `npm run e2e <scenario>` starts from a fresh, logged-out context, replays every step and may reseed the DB. Iterating with it is the single biggest waste in this lifecycle: 15–25 full runs to check one-class tweaks. Verify every tweak with Step 6 Loop A, and run a scenario only under Step 6 Loop B's conditions. If you're about to run a scenario for a CSS, spacing, copy, user-tweak or Polish change, stop: that's Loop A.
 8. **One PR.** Never split the work into several PRs unless the user asked.
 
+# No `TaskCreate` or `AskUserQuestion` (Kiro and other harnesses)
+
+A missing tool does not drop the step it serves. Say which one is missing in your first message, then:
+
+- **No `TaskCreate`:** write the canonical task list (Step 0) to `.tmp/do-task-<issue>.md` as a `- [ ]` checklist, before reading code. Tick each line as its step ends, add lines as tasks appear, mark n/a lines instead of deleting them, and paste the list at every gate and in the final message. The file is the memory a `TaskCreate` list would be.
+- **No `AskUserQuestion`:** ask the gate's question in chat with its options as a numbered list, and end the turn. A gate answered in prose is still a gate: no step past it runs until the user picks.
+
 # CLI
 
 All GitHub ops go through this script. Output is JSON. Never use `gh` directly for PR/project operations.
 
 ```
-.claude/skills/do-task/scripts/cli.ts <command> [options]
+agents/skills/do-task/scripts/cli.ts <command> [options]
 ```
 
 Has shebang `#!/usr/bin/env tsx` — call the path directly, never prefix with `tsx`.
 
-Project settings (project ID, column IDs, repo, labels) live in `github-project.json` at repo root. If it's missing, run `.claude/skills/do-task/scripts/cli.ts setup` once to create it.
+Project settings (project ID, column IDs, repo, labels) live in `github-project.json` at repo root. If it's missing, run `agents/skills/do-task/scripts/cli.ts setup` once to create it.
 
 Commands you'll use: `create-issue`, `view-issue`, `update-issue`, `list-items`, `move-item`, `create-pr`, `link-pr`, `land-pr`, `open-url`, `open-file`. `open-url` opens a URL as an Orca browser tab and **always focuses it**; `open-file` opens a worktree file in the Orca editor. `land-pr` resolves the PR from the **current branch** — check out the PR's branch before running it; there is no `--pr` flag, and from `main` it dies with "no pull requests found". (`wait-for-review` and `comment-pr` exist but the lifecycle no longer invokes them — `wait-for-review` was the deprecated review-poll loop, `comment-pr` is for manual one-off comment replies.)
 
@@ -489,7 +496,7 @@ Then:
 
 The review-wait loop is gone. PR opens → land. CI is the gate, not human review.
 
-Before any land decision or auto-land, open the PR URL for the user: `./.claude/skills/do-task/scripts/cli.ts open-url "<pr-url>"`. `cli.ts open-url` only (Orca tab; `--chrome` only if the user asked for their browser) — never bare `open`, **never** the Chrome MCP browser tools (`mcp__claude-in-chrome__navigate`, `tabs_create_mcp`, …); the user opens the PR in their own browser, you don't drive it. This is mandatory in both modes so the user doesn't have to copy/check the URL manually.
+Before any land decision or auto-land, open the PR URL for the user: `./agents/skills/do-task/scripts/cli.ts open-url "<pr-url>"`. `cli.ts open-url` only (Orca tab; `--chrome` only if the user asked for their browser) — never bare `open`, **never** the Chrome MCP browser tools (`mcp__claude-in-chrome__navigate`, `tabs_create_mcp`, …); the user opens the PR in their own browser, you don't drive it. This is mandatory in both modes so the user doesn't have to copy/check the URL manually.
 
 **`manual` mode** — ask before landing. Run `gh pr checks <n>` FIRST and bake the current status into the question — the user's answer depends on whether CI is green, pending, or red. Asking "Land now?" while checks are still yellow/red reads as "please tell me to wait" and gets you called dumb.
 

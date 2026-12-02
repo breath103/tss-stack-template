@@ -129,7 +129,7 @@ Placeholders used throughout:
         - Create a GitHub Project for the new repo, with a Status field
           containing `Backlog`, `Ready`, `In progress`, `In review`, and
           `Done`. Then regenerate the file with
-          `.claude/skills/do-task/scripts/cli.ts setup --project <project-url> --repo <owner>/<repo>`.
+          `agents/skills/do-task/scripts/cli.ts setup --project <project-url> --repo <owner>/<repo>`.
           `gh` needs the `project` scope: `gh auth refresh -s project`.
         - Delete the file until you want a board.
 - [ ] Sweep for leftovers:

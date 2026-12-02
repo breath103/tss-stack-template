@@ -90,7 +90,7 @@ export function readError(body: unknown): string {
 // scenarios. For scenarios with many independent checks, wrap the body in
 // `harness(async (ctx) => { ... })` to get per-step pass/fail logging, a
 // summary at the end, and `stepOrExit` for "subsequent steps depend on
-// this." See `e2e/echo.ts` for the plain pattern; see CLAUDE.md for the
+// this." See `e2e/echo.ts` for the plain pattern; see AGENTS.md for the
 // harness pattern.
 
 interface Step {
