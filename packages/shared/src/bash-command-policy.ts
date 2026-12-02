@@ -564,7 +564,7 @@ export class BashCommandPolicy {
     {
       id: "gh-merge",
       message:
-        "Merge PRs with a merge commit: `gh pr merge <n> --merge`, or `.claude/skills/do-task/scripts/cli.ts land-pr`. Never `--squash` or `--rebase`.",
+        "Merge PRs with a merge commit: `gh pr merge <n> --merge`, or `agents/skills/do-task/scripts/cli.ts land-pr`. Never `--squash` or `--rebase`.",
       broken: line => line.mergesWithoutMergeCommit(),
     },
     {
@@ -598,7 +598,7 @@ export class BashCommandPolicy {
     return {
       brokenRules: broken.map(rule => rule.id),
       reason: [
-        "Rejected by this repo's shell rules (`.claude/rules/shell.md`, `CLAUDE.md`). Fix every item, then retry:",
+        "Rejected by this repo's shell rules (`agents/rules/shell.md`, `agents/AGENTS.md`). Fix every item, then retry:",
         ...broken.map(({ id, message }) => `- ${id}: ${message}`),
       ].join("\n"),
     };

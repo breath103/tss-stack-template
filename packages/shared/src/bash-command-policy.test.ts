@@ -8,7 +8,7 @@ import { BashCommandPolicy } from "./bash-command-policy.js";
 const ALLOWED = [
   "./scripts/ci_local.ts --only test",
   "./packages/backend/scripts/build-types.ts",
-  ".claude/skills/do-task/scripts/cli.ts land-pr",
+  "agents/skills/do-task/scripts/cli.ts land-pr",
   "npm test -w backend -w frontend",
   "gh pr checks 1002",
   "git add packages/shared/src/a.ts scripts/b.ts",
@@ -25,7 +25,7 @@ const ALLOWED = [
   'git commit -m "a && b; c || d"',
   'git commit -m "Title\n\nBody line one; still the body.\n- cd into nothing\n- 2>&1 is text here"',
   'grep -n "cd " README.md',
-  "grep -n 'git stash pop && npx tsc' CLAUDE.md",
+  "grep -n 'git stash pop && npx tsc' agents/AGENTS.md",
   "gh pr create --title T --body 'Run `npm test` and $(nothing) <<EOF'",
   'gh pr create --title T --body "Escaped \\`code\\` and \\$(text) stay literal"',
   "echo $'it\\'s; fine'",

@@ -61,7 +61,7 @@ If conflicts occur, handle them:
 | `package.json` dependencies | Merge both, prefer template for shared deps |
 | `packages/backend/package-lock.deploy.json` | Never hand-merge. Take either side, then regenerate it (see below) |
 | `tss.json` | Keep HEAD |
-| `CLAUDE.md` | Merge, keep project-specific additions |
+| `agents/AGENTS.md` (reached through the `CLAUDE.md` symlink) | Merge, keep project-specific additions |
 | Code in `packages/*` | Take template unless project customized |
 
 ## 5. Upstream lint rules and features — FIX code, never disable

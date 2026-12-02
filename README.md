@@ -147,7 +147,7 @@ Then in the new worktree, create `tss.override.json` (gitignored) with a unique 
 
 ## E2E Testing
 
-See Step 6 of `.claude/skills/do-task/SKILL.md` for everything about writing, running, and debugging e2e tests.
+See Step 6 of `agents/skills/do-task/SKILL.md` for everything about writing, running, and debugging e2e tests.
 
 The e2e tool manages a headless Chrome instance via Chrome DevTools Protocol for browser automation.
 
