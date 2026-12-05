@@ -58,9 +58,9 @@ column at once. Split it:
 
 Two separate `/do-task` lifecycles.
 
-## Deploy plan (write this at Step 3, design time)
+## Deploy plan (write this at design time)
 
-If Step 3 writes a design doc, and the change has a migration, the doc MUST
+If the Design step writes a design doc, and the change has a migration, the doc MUST
 include a **Deploy plan** section answering, in three short paragraphs:
 
 1. **Which case (1/2/3 above) and why.** Name the ordering you picked and the
@@ -73,7 +73,7 @@ include a **Deploy plan** section answering, in three short paragraphs:
    hot paths — for hot paths, case 1 or the two-PR split eliminates the window.
 
 If you can't state which case you're in and why, the design isn't done — in
-`manual` mode treat that as a Step 3 gate failure and fix the doc before asking
+`manual` mode treat that as a design gate failure and fix the doc before asking
 for approval.
 
 ## The push mechanics
