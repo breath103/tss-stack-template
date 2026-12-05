@@ -40,7 +40,7 @@ A hunk that fails one of these is a Strong finding. Fix it before step 2.
 
 ### 2. Pick the guides
 
-- The guides you picked in `/do-task` Step 4.
+- The guides you picked in `/do-task`'s Guides step.
 - Run `./scripts/recheck_guides.ts`, every time, however small the diff. It lists the changed
   files and every guide not yet shown on this branch. Add any whose title matches a line the
   diff adds, not only the feature: a `text-sm`, a `?? ""`, a skeleton, an empty state, a Save
@@ -77,7 +77,7 @@ Applied fixes → one more pass to confirm nothing new. Found nothing → stop. 
 ### 7. Report
 
 ```
-Guides checked: 6 (4 from Step 4, 2 added)
+Guides checked: 6 (4 from Guides, 2 added)
 Pass 1 — applied:
 - [When a request field only accepts a known set of values, …] routes/files.ts:42 — `kind: z.string()` → `z.enum(FILE_KINDS)`
 - [When you build an edit form, …] ProfileForm.tsx:38 — disabled ignored isDirty

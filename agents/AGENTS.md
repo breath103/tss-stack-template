@@ -7,7 +7,7 @@ For how to deploy, read `documents/deployment.md`.
 ## General Approach
 
 - **Every PR runs the `/do-task` lifecycle.** The skill is the source of truth for its steps and gates — don't layer extra ones on top of it here.
-- **`documents/coding-guidelines/` is for cross-cutting standards, NOT for design decisions.** The default is to add nothing. A feature's design, a bug you just fixed, one script's flags, one file's layout — none of those are guides. That knowledge belongs in a comment **at the code site that would otherwise be changed wrongly**, plus the PR body. A guide earns a slug only if it generalizes past the change you just made, isn't obvious from the code, would catch a plausible future diff in an unrelated file, and cannot be a lint rule. A `check.sh` that greps one specific path is a unit test in the wrong directory — write a test. See the "Step 4 is READ-ONLY" section in `/do-task` for the full filter.
+- **`documents/coding-guidelines/` is for cross-cutting standards, NOT for design decisions.** The default is to add nothing. A feature's design, a bug you just fixed, one script's flags, one file's layout — none of those are guides. That knowledge belongs in a comment **at the code site that would otherwise be changed wrongly**, plus the PR body. A guide earns a slug only if it generalizes past the change you just made, isn't obvious from the code, would catch a plausible future diff in an unrelated file, and cannot be a lint rule. A `check.sh` that greps one specific path is a unit test in the wrong directory — write a test.
 - If you think a standard is genuinely missing, **say so in one line and let the user decide.** Don't author it and ship it inside an unrelated PR. When the user *does* approve one, it lands in the same PR as the work that motivated it — never a follow-up.
 
 ## Coding guides
@@ -327,6 +327,6 @@ CI's "Verify packaged dependencies" step fails on a stale
 
 ## E2E Tests
 
-See Step 6 of `agents/skills/do-task/SKILL.md` — e2e exists to check results by reading screenshots, with one scenario per menu or feature.
+See `agents/skills/do-task/references/e2e.md` — e2e exists to check results by reading screenshots, with one scenario per menu or feature.
 
 **Never run an e2e scenario to check a tweak, whether or not you're in `/do-task`.** A scenario starts from a fresh, logged-out context and replays every step, and it may reseed the DB. To check a UI tweak, take a live screenshot instead: `./scripts/e2e.ts navigate` / `click` / `screenshot`. Run a scenario only when its screenshots or a guarded behavior actually changed, and run it once; the one exception is rerunning it after fixing its own failure. Never run the whole suite.
