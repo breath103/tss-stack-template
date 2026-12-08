@@ -325,6 +325,11 @@ Provision dependencies (fresh worktree, after a pull, an `ensure-deps` failure) 
 `pnpm-lock.yaml` with that change. A workspace package another one imports is
 declared as `"<name>": "workspace:*"`.
 
+pnpm runs a dependency's install script only when `allowBuilds` in `pnpm-workspace.yaml`
+names it, and `pnpm install` fails with `ERR_PNPM_IGNORED_BUILDS` on one it doesn't.
+Read the script and add the package: `true` when it builds or downloads something the
+project runs (esbuild's binary, a CLI download), `false` when it only prints a message.
+
 ```bash
 pnpm add <package> --filter backend
 pnpm add -D <package> --filter frontend  # as devDependency
