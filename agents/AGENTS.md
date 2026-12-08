@@ -168,7 +168,7 @@ means the safety net stays off for the very code that needs it.
 
 - **NEVER run `tsc` or `npx tsc` directly.** Run from repo root: `./packages/{backend,frontend}/scripts/build-types.ts` for those two, `./scripts/build_types.ts` for the root tree, `./scripts/e2e_build_types.ts` for `e2e/`, and `npm run -w @modules/ui typecheck` for `modules/ui`.
 - **All scripts are executable via shebang** — run them directly, not via `npm run`.
-- **After pulling/merging remote changes**, run `npm install` from root before anything else. If a package appears missing, it's because you skipped `npm install` — do NOT add it as a new dependency.
+- **After pulling/merging remote changes**, run `pnpm install` from root before anything else. If a package appears missing, it's because you skipped `pnpm install` — do NOT add it as a new dependency.
 
 ## Pre-push CI parity — every `git push` runs the full CI suite locally
 
@@ -225,7 +225,7 @@ To run multiple instances side-by-side (one per branch), use git worktrees plus 
 ```bash
 git worktree add ../myapp-2 some-branch
 cd ../myapp-2
-npm install
+pnpm install
 ```
 
 Then create `tss.override.json` (gitignored) in the new worktree:
@@ -314,10 +314,30 @@ Linting is [oxlint](https://oxc.rs) (correctness + type-aware rules, plus Tailwi
 
 ### Install packages
 
+Dependencies are installed with **pnpm** (`pnpm-lock.yaml`, settings in
+`pnpm-workspace.yaml`). It clones every package out of one store per machine, so each
+worktree's `node_modules` costs almost no disk and a reinstall takes seconds. npm
+cannot install this repo (`workspace:*` specs, no `package-lock.json`), but
+`npm run -w <package> <script>` still runs scripts.
+
+Provision dependencies (fresh worktree, after a pull, an `ensure-deps` failure) with
+`pnpm install`. Add or change a dependency with `pnpm add`, and commit
+`pnpm-lock.yaml` with that change. A workspace package another one imports is
+declared as `"<name>": "workspace:*"`.
+
+pnpm runs a dependency's install script only when `allowBuilds` in `pnpm-workspace.yaml`
+names it, and `pnpm install` fails with `ERR_PNPM_IGNORED_BUILDS` on one it doesn't.
+Read the script and add the package: `true` when it builds or downloads something the
+project runs (esbuild's binary, a CLI download), `false` when it only prints a message.
+
 ```bash
-npm install <package> -w backend
-npm install -D <package> -w frontend  # as devDependency
+pnpm add <package> --filter backend
+pnpm add -D <package> --filter frontend  # as devDependency
 ```
+
+Never run `pnpm store prune` on macOS. pnpm clones files into `node_modules` instead
+of hard-linking them, prune counts only hard links as references, and it empties the
+whole store; every installed tree then stops sharing disk with it.
 
 After any change to `packages/backend/package.json` dependencies (including a
 template merge), refresh and commit the Lambda deploy lockfile:

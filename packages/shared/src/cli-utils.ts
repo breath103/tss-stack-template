@@ -42,5 +42,5 @@ export function resolveBin(name: string, from = process.cwd()): string {
     if (fs.existsSync(candidate)) return candidate;
     dir = path.dirname(dir);
   }
-  throw new Error(`${name} not found. Run npm install from the repo root.`);
+  throw new Error(`${name} not found. Run pnpm install from the repo root.`);
 }

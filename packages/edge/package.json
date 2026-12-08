@@ -15,6 +15,7 @@
     "aws-cdk": "^2.170.0",
     "esbuild": "^0.27.2",
     "http-proxy": "^1.18.1",
+    "shared": "workspace:*",
     "tsx": "^4.21.0",
     "typescript": "^7"
   }

@@ -24,6 +24,7 @@
     "aws-cdk-lib": "^2.170.0",
     "constructs": "^10.4.0",
     "knip": "^6.26.0",
+    "shared": "workspace:*",
     "tsx": "^4.21.0",
     "typescript": "^7"
   }

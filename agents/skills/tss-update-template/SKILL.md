@@ -40,7 +40,8 @@ If conflicts occur, handle them:
      - Both have meaningful changes → merge intelligently
      - Unclear → ask the user
    - Edit to resolve, then `git add <file>`
-3. After all conflicts resolved, commit the merge
+3. After all conflicts resolved, `pnpm install` (the merge may change dependencies) and commit the
+   merge with `pnpm-lock.yaml`
 4. **Check the backend deploy lockfile.** The template's `packages/backend/package-lock.deploy.json`
    describes the *template's* backend deps, not this project's. Skipping this passes local checks
    but fails CI at "Verify packaged dependencies".
@@ -60,6 +61,9 @@ If conflicts occur, handle them:
 | `package.json` name/description | Keep HEAD |
 | `package.json` dependencies | Merge both, prefer template for shared deps |
 | `packages/backend/package-lock.deploy.json` | Never hand-merge. Take either side, then regenerate it (see below) |
+| `pnpm-lock.yaml` | Never hand-merge. Take either side, then `pnpm install` rewrites it from the merged manifests |
+| `package-lock.json` (the project still installs with npm; the template moved to pnpm) | Before deleting it, `pnpm import` to turn the project's resolved versions into `pnpm-lock.yaml` (it replaces the template's copy). Then `git rm package-lock.json`, `pnpm install`, and commit `pnpm-lock.yaml`. The project's own dependencies usually add install scripts the template's `allowBuilds` lacks: on `ERR_PNPM_IGNORED_BUILDS`, decide each one in `pnpm-workspace.yaml` (Install packages in `AGENTS.md`). Then `grep -rn "package-lock.json" --exclude-dir=node_modules .`: project code that reads the root lockfile (a deploy-lock check, a version lookup) must read `pnpm-lock.yaml` now |
+| `"*"` spec on a workspace package (`"@modules/x": "*"`, `"shared": "*"`) | Write `workspace:*`; a `"*"` makes pnpm fetch a registry package of the same name. pnpm links a workspace package only into the packages that declare it, so also declare every workspace package a package imports: under npm an undeclared one resolved, under pnpm it fails with `Cannot find module '@modules/x'` |
 | `tss.json` | Keep HEAD |
 | `agents/AGENTS.md` (reached through the `CLAUDE.md` symlink) | Merge, keep project-specific additions |
 | Code in `packages/*` | Take template unless project customized |

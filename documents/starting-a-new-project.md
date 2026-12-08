@@ -55,7 +55,7 @@ Placeholders used throughout:
 ## 2. Rename and configure
 
 - [ ] Install dependencies: `nvm use` (`.nvmrc` pins the Node version), then
-      `npm install`.
+      `pnpm install` (`brew install pnpm`, or `corepack enable`).
 - [ ] Choose `<project>`:
       - It must match `^[a-z][a-z0-9-]*$`, so it **must start with a letter**.
         CloudFormation stack names (`<project>-edge`, `<project>-backend-main`)
@@ -96,9 +96,7 @@ Placeholders used throughout:
       in `tss.json`.
 - [ ] Add any optional add-ons you adopt to `uses` in `tss.json` (e.g.
       `"supabase"`). This switches on their guideline and lint checks.
-- [ ] Rename the root package: `"name"` in `package.json`. Then run
-      `npm install` so `package-lock.json` picks up the new name too. It is easy
-      to miss the lockfile.
+- [ ] Rename the root package: `"name"` in `package.json`.
 - [ ] Replace the remaining template-specific values:
   - [ ] `README.md`: the title, intro, and "Live Demo" links (`tsss.cloud`).
         Keep a link to this doc.
@@ -135,7 +133,7 @@ Placeholders used throughout:
 - [ ] Sweep for leftovers:
       ```bash
       grep -rnIi "tsss\|tss-stack\|tss stack" . \
-        --exclude-dir={node_modules,.git,dist,cdk.out,.tmp} --exclude=package-lock.json
+        --exclude-dir={node_modules,.git,dist,cdk.out,.tmp}
       ```
       Only these lines should remain, because they point at the template on
       purpose:

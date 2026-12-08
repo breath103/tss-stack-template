@@ -1,0 +1,9 @@
+packages:
+  - packages/*
+  - modules/*
+
+nodeLinker: hoisted
+confirmModulesPurge: false
+
+allowBuilds:
+  esbuild: true

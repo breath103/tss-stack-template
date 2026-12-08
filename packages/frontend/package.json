@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "@modules/ui": "*",
+    "@modules/ui": "workspace:*",
     "@tailwindcss/vite": "^4.1.18",
     "@tanstack/react-router": "^1.157.16",
     "better-auth": "1.4.18",
@@ -23,6 +23,7 @@
     "@vitejs/plugin-react": "^5.1.2",
     "knip": "^6.26.0",
     "oxlint-tailwindcss": "^1.3.5",
+    "shared": "workspace:*",
     "tsx": "^4.21.0",
     "typescript": "^7",
     "vite": "^7.3.1",
