@@ -23,7 +23,7 @@ export function requireUpToDateWithMain(): void {
   console.error(
     `This branch is ${behind} commit(s) behind origin/main. Run, one call each:\n` +
       "  git rebase origin/main          (resolve any conflict, then `git rebase --continue`)\n" +
-      "  npm install\n" +
+      "  pnpm install\n" +
       "  git push --force-with-lease     (only if the branch is already pushed; its pre-push hook runs ./scripts/ci_local.ts)\n" +
       "then run this command again."
   );

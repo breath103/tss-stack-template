@@ -30,7 +30,7 @@ If you want a simple web app (no SSR) on your own AWS infrastructure:
 ### 1. Setup
 
 ```bash
-npm install
+pnpm install               # brew install pnpm, or corepack enable
 ./scripts/setup.ts
 ```
 
@@ -126,7 +126,7 @@ To work on several branches at once without dev/auth/e2e collisions, use git wor
 # From the main checkout:
 git worktree add ../myapp-2 some-branch
 cd ../myapp-2
-npm install
+pnpm install
 ```
 
 Then in the new worktree, create `tss.override.json` (gitignored) with a unique `dev.worktree` and dev ports:
@@ -312,8 +312,8 @@ This creates an OIDC identity provider and IAM role in AWS. Copy the `RoleArn` f
 ### Backend dependency changes
 
 The Lambda bundle installs from its own lockfile, `packages/backend/package-lock.deploy.json`,
-not the root `package-lock.json`. Whenever `packages/backend/package.json` dependencies change
-(`npm install <pkg> -w backend`, removing a package, or merging template updates), refresh it and
+not the root `pnpm-lock.yaml`. Whenever `packages/backend/package.json` dependencies change
+(`pnpm add <pkg> --filter backend`, removing a package, or merging template updates), refresh it and
 commit it with the change:
 
 ```bash

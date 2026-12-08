@@ -96,11 +96,11 @@ jobs:
         with:
           path: packages/backend/dist/node_modules
           key: backend-deploy-deps-v2-${{ runner.os }}-x64-glibc-${{ steps.node.outputs.node-version }}-${{ hashFiles('packages/backend/package-lock.deploy.json', 'packages/backend/package.json', 'packages/backend/scripts/pack-*') }}
-      - if: steps.deploy-deps.outputs.cache-hit != 'true' && steps.node.outputs.cache-hit == 'true'
+      - if: steps.deploy-deps.outputs.cache-hit != 'true'
         uses: actions/cache@v5
         with:
           path: ~/.npm
-          key: node-cache-${{ runner.os }}-${{ runner.arch }}-npm-${{ hashFiles('package-lock.json') }}
+          key: deploy-npm-cache-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('packages/backend/package-lock.deploy.json') }}
       - if: steps.deploy-deps.outputs.cache-hit != 'true'
         run: ./packages/backend/scripts/pack-install.ts
       - name: Verify packaged dependencies

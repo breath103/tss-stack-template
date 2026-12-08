@@ -16,7 +16,7 @@ description: "Manage GitHub Project board issues and full lifecycle task executi
 3. **GATE = AskUserQuestion** with options, never prose. No "should I continue?" between other steps.
 4. **DOCS FIRST.** `ls ./documents/features/` + `grep -ril <keywords> ./documents/features/` before any code search. Opening with an Explore agent is a defect.
 5. **OPEN, DON'T LINK.** Anything the user should look at (doc, page, PR) → `cli.ts open-file` / `cli.ts open-url` right before you mention it. EXACT DEEP LINK (real route, id, tab), never the bare origin. Never bash `open`, never Chrome MCP.
-6. **FRESH BASE.** `git fetch origin` first. Existing branch → `cli.ts check-main`; behind → `git rebase origin/main`, `npm install`. Never `git checkout main` (worktrees), never merge main into the branch. Dirty tree on arrival → ask.
+6. **FRESH BASE.** `git fetch origin` first. Existing branch → `cli.ts check-main`; behind → `git rebase origin/main`, `pnpm install`. Never `git checkout main` (worktrees), never merge main into the branch. Dirty tree on arrival → ask.
 7. **HOLD = PAUSE.** "Hold" / "don't land yet" → stop with Land + Cleanup tasks open and dev running.
 8. **LOOK BEFORE CLAIMING.** UI is verified only by a screenshot you read and critiqued (`references/e2e.md`).
 9. **ONE PR** unless asked. **YOU START IT, YOU KILL IT**: every background task you launch.
@@ -26,7 +26,7 @@ No TaskCreate / AskUserQuestion (Kiro, …)? Say so; keep the list as a `- [ ]` 
 ## Tasks (create at start)
 
 ```
-Pick up: issue, In progress, branch from origin/main, npm install
+Pick up: issue, In progress, branch from origin/main, pnpm install
 Design: doc (substantive) → open-file
 Design gate                                   (manual + substantive)
 Guides: list_guides → show_guides <ids>
@@ -52,7 +52,7 @@ Auto: delete the gate tasks at once. Trivial design: delete Design + Design gate
 
 ## Steps
 
-**Pick up.** No issue → `create-issue --title … --body "…" --column Ready` (context, requirements, key files; inline string, never a temp file). `view-issue --issue <n>` → `move-item --item <projectItemId> --column "In progress"` → `git checkout -b <short-slug> origin/main` → `npm install`. Project URL `…&issue=owner%7Crepo%7C<n>` → `n`. ALREADY DONE / NO CODE NEEDED → move to Done, no branch.
+**Pick up.** No issue → `create-issue --title … --body "…" --column Ready` (context, requirements, key files; inline string, never a temp file). `view-issue --issue <n>` → `move-item --item <projectItemId> --column "In progress"` → `git checkout -b <short-slug> origin/main` → `pnpm install`. Project URL `…&issue=owner%7Crepo%7C<n>` → `n`. ALREADY DONE / NO CODE NEEDED → move to Done, no branch.
 
 **Design.** TRIVIAL (mechanical refactor, ≤5-line fix, cleanup, the issue already explains it; when in doubt) → one chat line "implementing: …", no doc, no gate. SUBSTANTIVE → `references/design-doc.md`, `open-file` it, then manual: AskUserQuestion approve / needs changes, loop; auto: proceed. Code proves the doc wrong → fix the doc, one line in chat, continue.
 
@@ -66,7 +66,7 @@ Auto: delete the gate tasks at once. Trivial design: delete Design + Design gate
 
 **Polish.** Inline via Skill, in order, two tasks: `/rethink-and-simplify`, then `/enforce-coding-guideline`. Commit after each. Skip for pure CSS value tweaks, docs-only, test-only. Visible change → Loop A.
 
-**Open PR.** Title names the thing, under ~50 chars. Body: `Closes #<n>.` / `## AS-IS` / `## TO-BE` / `## CHANGES` (design, trade-offs, verification). `create-pr --title … --issue <n> --body "…"` pushes; the pre-push hook runs `ci_local.ts`, so don't run it first. Behind → rebase, `npm install`, `git push --force-with-lease`, retry. `open-url` the PR. `move-item … "In review"`.
+**Open PR.** Title names the thing, under ~50 chars. Body: `Closes #<n>.` / `## AS-IS` / `## TO-BE` / `## CHANGES` (design, trade-offs, verification). `create-pr --title … --issue <n> --body "…"` pushes; the pre-push hook runs `ci_local.ts`, so don't run it first. Behind → rebase, `pnpm install`, `git push --force-with-lease`, retry. `open-url` the PR. `move-item … "In review"`.
 
 **Land.** Manual: `open-url` the PR, `gh pr checks <n>`, AskUserQuestion "PR #n, CI: <status>. Land now or hold?". `cli.ts land-pr` bare (no `tail`, no `2>&1`); behind → rebase and retry. Linked issue → `move-item … Done`.
 
