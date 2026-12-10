@@ -33,7 +33,7 @@ const commands: Partial<Record<string, { run: (args: string[]) => void; usage: s
   "land-pr": { run: landPr, usage: "land-pr   (the current branch's PR; takes no options)" },
   "comment-pr": { run: commentPr, usage: "comment-pr --body <body> [--pr <number>]" },
   "resolve-threads": { run: resolveThreads, usage: "resolve-threads [--pr <number>]" },
-  "open-url": { run: openUrl, usage: "open-url <url> [--chrome]" },
+  "open-url": { run: openUrl, usage: "open-url <url>" },
   "open-file": { run: openFile, usage: "open-file <path>" },
   "check-main": {
     run: requireUpToDateWithMain,
