@@ -1,0 +1,16 @@
+{
+  // oxlint's type-aware pass reads this. Without `types: ["node"]` the Node built-ins (`fs`,
+  // `path`, `process`) resolve to error types; vitest 3's declarations used to pull them in.
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "esModuleInterop": true,
+    "resolveJsonModule": true,
+    "strict": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "types": ["node"]
+  },
+  "include": ["src"]
+}

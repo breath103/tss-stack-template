@@ -10,6 +10,7 @@
     "test": "vitest run --no-isolate"
   },
   "devDependencies": {
-    "vitest": "^3"
+    "@types/node": "^22.20.8",
+    "vitest": "^5.1.2"
   }
 }
