@@ -4,19 +4,19 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "@aws-sdk/client-ssm": "^3.700.0",
-    "aws-cdk-lib": "^2.170.0",
-    "constructs": "^10.4.0"
+    "@aws-sdk/client-ssm": "^3.1189.0",
+    "aws-cdk-lib": "^2.279.0",
+    "constructs": "^10.8.1"
   },
   "devDependencies": {
-    "@aws-sdk/client-cloudwatch-logs": "^3",
-    "@types/aws-lambda": "^8.10.145",
+    "@aws-sdk/client-cloudwatch-logs": "^3.1189.0",
+    "@types/aws-lambda": "^8.10.165",
     "@types/http-proxy": "^1.17.17",
-    "aws-cdk": "^2.170.0",
-    "esbuild": "^0.27.2",
+    "aws-cdk": "^2.1150.0",
+    "esbuild": "^0.28.2",
     "http-proxy": "^1.18.1",
     "shared": "workspace:*",
-    "tsx": "^4.21.0",
-    "typescript": "^7"
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
   }
 }
