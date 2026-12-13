@@ -262,7 +262,7 @@ async function cmdForeground(stack: DevStack, config: TssConfig): Promise<void> 
     await Promise.all([
       backend.waitForStdout({ pattern: "Backend running on", timeout: 5000 }),
       config.dev.prodBuild
-        ? frontend.waitForStdout({ pattern: "built in", timeout: 60_000 })
+        ? frontend.waitForStdout({ pattern: "built in", timeout: READY_TIMEOUT_MS })
         : // Match "http://localhost:" not "Local:" — vite bolds "Local" so its
           // output is literally `Local\x1b[22m:`, and the ANSI reset between the
           // word and the colon makes a plain "Local:" substring never match.

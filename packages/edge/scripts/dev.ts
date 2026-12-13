@@ -23,7 +23,6 @@ const { edge, backend, frontend } = config;
 
 const proxy = httpProxy.createProxyServer({ xfwd: true });
 proxy.on("error", () => {});
-// `dev.prodBuild`: serve the `vite build --watch` output instead of proxying the Vite dev server.
 const frontendBuild = config.dev.prodBuild ? new StaticBuildServer(StaticAssets.DEV_BUILD_DIR) : null;
 
 function createHandler(proto: "http" | "https", expectedHost: string) {
