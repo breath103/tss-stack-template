@@ -11,7 +11,11 @@ const configSchema = z
   .object({
     project: z.string(),
     repo: z.string(),
-    dev: z.object({ worktree: z.string(), tunnel: z.boolean().default(false) }),
+    dev: z.object({
+      worktree: z.string(),
+      tunnel: z.boolean().default(false),
+      prodBuild: z.boolean().default(false),
+    }),
     edge: z.object({
       devPort: z.number(),
       githubActionsIamRole: z.boolean().default(false),
