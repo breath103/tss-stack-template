@@ -9,6 +9,9 @@ import { parseArgs } from "node:util";
 
 import httpProxy from "http-proxy";
 import { loadConfig } from "shared/config";
+import { StaticAssets } from "shared/static-assets";
+
+import { StaticBuildServer } from "./lib/static-build-server.js";
 
 parseArgs({
   options: { env: { type: "string", short: "e" } },
@@ -20,6 +23,8 @@ const { edge, backend, frontend } = config;
 
 const proxy = httpProxy.createProxyServer({ xfwd: true });
 proxy.on("error", () => {});
+// `dev.prodBuild`: serve the `vite build --watch` output instead of proxying the Vite dev server.
+const frontendBuild = config.dev.prodBuild ? new StaticBuildServer(StaticAssets.DEV_BUILD_DIR) : null;
 
 function createHandler(proto: "http" | "https", expectedHost: string) {
   return (req: http.IncomingMessage, res: http.ServerResponse) => {
@@ -32,17 +37,21 @@ function createHandler(proto: "http" | "https", expectedHost: string) {
       return;
     }
 
-    const target =
+    const toBackend =
       req.url?.startsWith("/api") ||
       req.url?.startsWith("/.well-known/oauth-") ||
-      req.url?.startsWith("/.well-known/openid-configuration")
-        ? `http://localhost:${backend.devPort}`
-        : `http://localhost:${frontend.devPort}`;
+      req.url?.startsWith("/.well-known/openid-configuration");
+
+    if (!toBackend && frontendBuild !== null) {
+      frontendBuild.serve(req, res);
+      return;
+    }
 
     req.headers["x-forwarded-proto"] = proto;
     req.headers["x-forwarded-host"] = expectedHost;
 
-    proxy.web(req, res, { target }, err => {
+    const port = toBackend ? backend.devPort : frontend.devPort;
+    proxy.web(req, res, { target: `http://localhost:${port}` }, err => {
       // A client that went away mid-response already has its headers: just close it
       if (!res.headersSent) res.writeHead(502);
       res.end(`Proxy error: ${err.message}`);
@@ -51,10 +60,16 @@ function createHandler(proto: "http" | "https", expectedHost: string) {
 }
 
 const onUpgrade = (req: http.IncomingMessage, socket: import("node:stream").Duplex, head: Buffer) => {
-  // A browser dropping its HMR websocket (tab closed, reloaded, asleep) resets the
+  // A browser dropping its websocket (tab closed, reloaded, asleep) resets the
   // socket; http-proxy leaves that error unhandled, which kills the whole dev stack
   socket.on("error", () => socket.destroy());
-  proxy.ws(req, socket, head, { target: `http://localhost:${frontend.devPort}` });
+  if (req.url?.startsWith("/api/")) {
+    proxy.ws(req, socket, head, { target: `http://localhost:${backend.devPort}` });
+  } else if (frontendBuild === null) {
+    proxy.ws(req, socket, head, { target: `http://localhost:${frontend.devPort}` });
+  } else {
+    socket.destroy();
+  }
 };
 
 const onError = (port: number) => (err: NodeJS.ErrnoException) => {
@@ -73,7 +88,9 @@ server.on("error", onError(edge.devPort));
 server.listen(edge.devPort, "127.0.0.1", () => {
   console.log(`Edge proxy running on http://${edge.devHost}:${edge.devPort}`);
   console.log(`  /api/* → http://localhost:${backend.devPort}`);
-  console.log(`  /*     → http://localhost:${frontend.devPort}`);
+  console.log(
+    `  /*     → ${frontendBuild === null ? `http://localhost:${frontend.devPort}` : StaticAssets.DEV_BUILD_DIR}`
+  );
 });
 
 // Optional HTTPS listener for clients that refuse plain http (MCP connectors).

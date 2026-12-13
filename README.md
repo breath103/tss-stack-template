@@ -118,6 +118,14 @@ Runs edge proxy on `:3000`, backend on `:3001`, frontend on `:3002`.
 
 `start` writes `.dev-status.json` (gitignored) and exits once all servers are ready (30s timeout). Any subprocess crash tears the whole tree down — no orphans — and a detached reaper SIGKILLs the process group 2s after the foreground dies, so even SIGKILL of the foreground is cleaned up.
 
+**Production build in dev (`dev.prodBuild: true` in `tss.json`).** When the dev stack is reached
+through a CDN or tunnel, the CDN can cache the Vite dev server's `/src/*` URLs, which never
+change, and browsers keep running stale code. With this flag the frontend runs
+`vite build --watch` into `packages/frontend/dist-dev` and the edge serves that build with the
+deploy's cache headers (`shared/static-assets`): hashed assets immutable, HTML revalidated after
+30 s. There is no hot reload: after an edit, wait for the rebuild and reload the page. The `:3002`
+port is unused.
+
 ## Multiple Worktrees
 
 To work on several branches at once without dev/auth/e2e collisions, use git worktrees plus a per-checkout `tss.override.json`.

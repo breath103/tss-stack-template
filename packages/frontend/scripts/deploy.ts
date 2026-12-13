@@ -7,8 +7,7 @@ import { PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { config as dotenvConfig } from "dotenv";
 import { sanitizeBranchName } from "shared/branch";
 import { frontendBucketName, loadConfig } from "shared/config";
-
-import cacheRules from "../cache.json" with { type: "json" };
+import { StaticAssets } from "shared/static-assets";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const DIST = path.join(ROOT, "dist");
@@ -91,7 +90,7 @@ async function uploadDir(
       await uploadDir(s3, bucketName, deployName, fullPath, `${prefix}${entry.name}/`);
     } else {
       const filePath = `${prefix}${entry.name}`;
-      const cacheControl = getCacheControl(filePath);
+      const cacheControl = StaticAssets.cacheControl(filePath);
       const key = `${deployName}/${filePath}`;
 
       await s3.send(
@@ -99,55 +98,13 @@ async function uploadDir(
           Bucket: bucketName,
           Key: key,
           Body: fs.readFileSync(fullPath),
-          ContentType: getContentType(entry.name),
+          ContentType: StaticAssets.contentType(filePath),
           CacheControl: cacheControl,
         })
       );
       console.log(`  ${key} (${cacheControl.split(",")[0]})`);
     }
   }
-}
-
-function getCacheControl(filePath: string): string {
-  for (const rule of cacheRules) {
-    if (globToRegex(rule.pattern).test(filePath)) {
-      return rule.cacheControl;
-    }
-  }
-  return "public, max-age=31536000, immutable";
-}
-
-function globToRegex(pattern: string): RegExp {
-  const escaped = pattern
-    .replace(/[.+^${}()|[\]\\]/g, "\\$&")
-    .replace(/\*\*/g, "{{GLOBSTAR}}")
-    .replace(/\*/g, "[^/]*")
-    .replace(/{{GLOBSTAR}}/g, ".*");
-  return new RegExp(`^${escaped}$`);
-}
-
-const MIME_TYPES: Record<string, string> = {
-  ".html": "text/html",
-  ".js": "application/javascript",
-  ".css": "text/css",
-  ".json": "application/json",
-  ".png": "image/png",
-  ".jpg": "image/jpeg",
-  ".jpeg": "image/jpeg",
-  ".gif": "image/gif",
-  ".svg": "image/svg+xml",
-  ".ico": "image/x-icon",
-  ".woff": "font/woff",
-  ".woff2": "font/woff2",
-  ".ttf": "font/ttf",
-  ".eot": "application/vnd.ms-fontobject",
-  ".txt": "text/plain",
-  ".xml": "application/xml",
-};
-
-function getContentType(filename: string): string {
-  const ext = path.extname(filename).toLowerCase();
-  return MIME_TYPES[ext] || "application/octet-stream";
 }
 
 async function main() {

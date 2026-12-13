@@ -35,6 +35,11 @@
           "type": "boolean",
           "default": false,
           "description": "Start a cloudflared quick tunnel giving the local edge a public URL, passed to the backend as DEV_TUNNEL_URL. For anything off this machine that must call back in (webhook senders, remote sandboxes, a phone on another network). Requires cloudflared on PATH; a missing binary or a failed tunnel warns rather than fails."
+        },
+        "prodBuild": {
+          "type": "boolean",
+          "default": false,
+          "description": "Serve a production build in dev instead of the Vite dev server: the frontend runs `vite build --watch` into packages/frontend/dist-dev and the edge serves it with the deploy's cache headers. No hot reload; reload the page after the rebuild. For a dev stack reached through a CDN or tunnel that caches the dev server's never-changing /src/* URLs."
         }
       }
     },
