@@ -50,7 +50,7 @@ export class StaticBuildServer {
     }
     if (path.isAbsolute(relative)) return null;
     const absolute = path.resolve(this.root, relative);
-    if (!absolute.startsWith(this.root + path.sep)) return "index.html";
+    if (absolute !== this.root && !absolute.startsWith(this.root + path.sep)) return null;
 
     if (fs.existsSync(absolute) && fs.statSync(absolute).isFile()) {
       const inside = fs.realpathSync(absolute).startsWith(fs.realpathSync(this.root) + path.sep);
