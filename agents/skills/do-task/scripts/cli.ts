@@ -1,4 +1,4 @@
-#!/usr/bin/env tsx
+#!/usr/bin/env -S node --import tsx
 
 import { linkPr } from "./add-pr.ts";
 import { commentPr } from "./comment-pr.ts";

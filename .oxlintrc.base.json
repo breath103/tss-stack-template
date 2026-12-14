@@ -33,7 +33,8 @@
     "no-alert": "error",
     "local/no-single-use-type": "error",
     "local/no-module-level-mutable-state": "error",
-    "local/expired-todo": "error"
+    "local/expired-todo": "error",
+    "local/script-shebang": "error"
   },
   // Overrides are order-sensitive and an inherited config's overrides are applied
   // BEFORE the extending config's. So a carve-out here cannot switch off a rule that a

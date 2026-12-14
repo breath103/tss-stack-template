@@ -35,6 +35,7 @@ import noStaticLiteralInComponent from "./no-static-literal-in-component.ts";
 import noTemplateLiteralClassname from "./no-template-literal-classname.ts";
 import noTopLevelAwait from "./no-top-level-await.ts";
 import noUiGlyphInText from "./no-ui-glyph-in-text.ts";
+import scriptShebang from "./script-shebang.ts";
 
 const uses = projectUses();
 const gate = (rule: { meta?: { requires?: string | string[] } }) =>
@@ -70,5 +71,6 @@ export default {
     "no-template-literal-classname": gate(noTemplateLiteralClassname),
     "no-top-level-await": gate(noTopLevelAwait),
     "no-ui-glyph-in-text": gate(noUiGlyphInText),
+    "script-shebang": gate(scriptShebang),
   },
 };
