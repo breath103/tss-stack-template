@@ -127,9 +127,9 @@ means the safety net stays off for the very code that needs it.
   the Chrome MCP tools.** Inside Orca it opens an Orca browser tab in this checkout's
   worktree (`--focus` also brings it to the front), and a URL already open there gets
   its tab brought to the front and reloaded, not a second tab; outside Orca it uses the
-  platform opener. Inside Orca it never falls back: when it exits non-zero with Orca's error
-  (e.g. `browser_use_disabled`), tell the user what to turn on and do not retry with
-  another opener. Bash `open` lands in the wrong browser.
+  platform opener. Inside Orca it never falls back: when it exits non-zero with Orca's
+  error (e.g. `browser_use_disabled`), tell the user what to turn on and do not retry
+  with another opener. Bash `open` lands in the wrong browser.
 - **Never ask the user to review, approve, merge or land a PR without opening it in Orca
   in the same turn, right before the question:** `./scripts/open-url.ts --focus <pr-url>`,
   or `cli.ts open-url` inside `/do-task`. Every time, even if it was opened earlier, and
