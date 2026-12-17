@@ -42,18 +42,18 @@ if (!process.env.ORCA_TAB_ID && !process.env.ORCA_CLI_COMMAND) {
   process.exit(0);
 }
 
-function orca(...args: string[]): unknown {
-  const reply: unknown = JSON.parse(run("orca", [...args, "--worktree", `path:${process.cwd()}`, "--json"], true));
-  return z.object({ result: z.unknown() }).parse(reply).result;
-}
+const orca = (...args: string[]) =>
+  z
+    .object({ result: z.unknown() })
+    .parse(JSON.parse(run("orca", [...args, "--worktree", `path:${process.cwd()}`, "--json"], true))).result;
 const show = (pageId: string) => orca("tab", "switch", "--page", pageId, "--focus");
 
 // `orca tab list` urls are WHATWG-serialized: "https://example.com" is listed as
 // "https://example.com/", so compare against URL.parse(url).href, never the raw argument.
-const { tabs } = z
+const open = z
   .object({ tabs: z.array(z.object({ browserPageId: z.string(), url: z.string() })) })
-  .parse(orca("tab", "list"));
-const open = tabs.find(tab => tab.url === URL.parse(url)?.href);
+  .parse(orca("tab", "list"))
+  .tabs.find(tab => tab.url === URL.parse(url)?.href);
 if (open) {
   show(open.browserPageId);
   orca("reload", "--page", open.browserPageId);
