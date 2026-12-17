@@ -125,8 +125,9 @@ means the safety net stays off for the very code that needs it.
   append such lines.
 - **Open URLs for the user with `./scripts/open-url.ts <url>` — never bash `open`, never
   the Chrome MCP tools.** Inside Orca it opens an Orca browser tab in this checkout's
-  worktree (`--focus` also brings it to the front); outside Orca it uses the platform
-  opener. Inside Orca it never falls back: when it exits non-zero with Orca's error
+  worktree (`--focus` also brings it to the front), and a URL already open there gets
+  its tab brought to the front and reloaded, not a second tab; outside Orca it uses the
+  platform opener. Inside Orca it never falls back: when it exits non-zero with Orca's error
   (e.g. `browser_use_disabled`), tell the user what to turn on and do not retry with
   another opener. Bash `open` lands in the wrong browser.
 - **Never ask the user to review, approve, merge or land a PR without opening it in Orca

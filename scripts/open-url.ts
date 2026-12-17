@@ -1,11 +1,14 @@
 #!/usr/bin/env -S node --import tsx
 // Open a URL for the user: an Orca browser tab in this checkout's worktree when
-// running inside Orca, the platform opener otherwise.
+// running inside Orca, the platform opener otherwise. A tab of the worktree already
+// on that URL is brought to the front and reloaded; no second tab is made.
 //
 //   ./scripts/open-url.ts "http://localhost:4010/tasks"
-//   ./scripts/open-url.ts --focus "<pr-url>"   # also make the Orca tab active
+//   ./scripts/open-url.ts --focus "<pr-url>"   # also bring a new Orca tab to the front
 import { spawnSync } from "node:child_process";
 import { parseArgs } from "node:util";
+
+import { z } from "zod";
 
 const { values, positionals } = parseArgs({
   options: { focus: { type: "boolean", default: false } },
@@ -31,7 +34,7 @@ function run(cmd: string, args: string[], capture = false): string {
 }
 
 // ORCA_CLI_COMMAND: set in every Orca session, chat sessions included, which have no
-// ORCA_TAB_ID. Inside Orca a failed `orca tab create` (e.g. browser_use_disabled) exits
+// ORCA_TAB_ID. Inside Orca a failed `orca` call (e.g. browser_use_disabled) exits
 // non-zero with Orca's error; never fall back to the platform opener, which is the
 // wrong browser.
 if (!process.env.ORCA_TAB_ID && !process.env.ORCA_CLI_COMMAND) {
@@ -39,10 +42,22 @@ if (!process.env.ORCA_TAB_ID && !process.env.ORCA_CLI_COMMAND) {
   process.exit(0);
 }
 
-const worktree = ["--worktree", `path:${process.cwd()}`];
-const created: unknown = JSON.parse(run("orca", ["tab", "create", "--url", url, ...worktree, "--json"], true));
-const result = typeof created === "object" && created !== null && "result" in created ? created.result : null;
-const browserPageId =
-  typeof result === "object" && result !== null && "browserPageId" in result ? result.browserPageId : null;
-const pageId = typeof browserPageId === "string" ? browserPageId : null;
-if (values.focus && pageId) run("orca", ["tab", "switch", "--page", pageId, ...worktree, "--focus", "--json"], true);
+function orca(...args: string[]): unknown {
+  const reply: unknown = JSON.parse(run("orca", [...args, "--worktree", `path:${process.cwd()}`, "--json"], true));
+  return z.object({ result: z.unknown() }).parse(reply).result;
+}
+const show = (pageId: string) => orca("tab", "switch", "--page", pageId, "--focus");
+
+// `orca tab list` urls are WHATWG-serialized: "https://example.com" is listed as
+// "https://example.com/", so compare against URL.parse(url).href, never the raw argument.
+const { tabs } = z
+  .object({ tabs: z.array(z.object({ browserPageId: z.string(), url: z.string() })) })
+  .parse(orca("tab", "list"));
+const open = tabs.find(tab => tab.url === URL.parse(url)?.href);
+if (open) {
+  show(open.browserPageId);
+  orca("reload", "--page", open.browserPageId);
+} else {
+  const { browserPageId } = z.object({ browserPageId: z.string() }).parse(orca("tab", "create", "--url", url));
+  if (values.focus) show(browserPageId);
+}
