@@ -2,6 +2,7 @@
 // Open a URL for the user: an Orca browser tab in this checkout's worktree when
 // running inside Orca, the platform opener otherwise. A tab of the worktree already
 // on that URL is brought to the front and reloaded; no second tab is made.
+// A bare GitHub PR URL opens on its /changes tab; a deeper PR link opens as given.
 //
 //   ./scripts/open-url.ts "http://localhost:4010/tasks"
 //   ./scripts/open-url.ts --focus "<pr-url>"   # also bring a new Orca tab to the front
@@ -14,11 +15,11 @@ const { values, positionals } = parseArgs({
   options: { focus: { type: "boolean", default: false } },
   allowPositionals: true,
 });
-const url = positionals[0];
-if (!url) {
+if (!positionals[0]) {
   console.error("Usage: ./scripts/open-url.ts [--focus] <url>");
   process.exit(1);
 }
+const url = positionals[0].replace(/^(https:\/\/github\.com\/[^/]+\/[^/]+\/pull\/\d+)\/?$/, "$1/changes");
 
 function run(cmd: string, args: string[], capture = false): string {
   const res = spawnSync(cmd, args, { encoding: "utf-8", stdio: capture ? "pipe" : "inherit" });
