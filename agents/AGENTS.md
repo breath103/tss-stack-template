@@ -183,7 +183,14 @@ again. Never bypass the hook (`--no-verify`, `HUSKY=0`).
 ```bash
 ./scripts/ci_local.ts                 # typecheck + lint + test — the verdict without pushing
 ./scripts/ci_local.ts --only test     # one job: typecheck | lint | test
+./scripts/ci_local.ts --force         # ignore the cache, rerun every step
 ```
+
+A step whose inputs are unchanged since its latest pass prints `cached` and is skipped
+(`CiStepCache` in `ci_local.ts`; one key per step in this worktree's git dir, `ci_local-cache.json`).
+A workspace step keys on its workspace, its `workspace:*` dependencies and the root-level
+files; lint, knip and the root typechecks key on the whole working tree. A push whose tree
+already went green costs nothing.
 
 It runs the backend `build-types` first (the frontend typecheck and type-aware oxlint
 read its declarations), then every other step in parallel, and prints one
