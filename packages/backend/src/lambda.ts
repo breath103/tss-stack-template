@@ -1,6 +1,7 @@
 /// <reference types="aws-lambda" />
 
 import { streamHandle } from "hono/aws-lambda";
+import { z } from "zod";
 
 import { app } from "./index.js";
 
@@ -13,8 +14,7 @@ const _handler: StreamHandler = streamHandle(app);
 // so Lambda still recognizes this as a streaming handler.
 export const handler: StreamHandler = Object.assign(async (...args: Parameters<StreamHandler>) => {
   // Cron warmer: return early without processing
-  const event: unknown = args[0];
-  if (typeof event === "object" && event !== null && "source" in event && event.source === "warmer") {
+  if (z.object({ source: z.literal("warmer") }).safeParse(args[0]).success) {
     console.log("[warmer] ping");
     // In streaming Lambda, args are (event, responseStream, context).
     // The responseStream must be closed or the invocation hangs until timeout.
