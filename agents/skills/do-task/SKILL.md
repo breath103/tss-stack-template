@@ -54,7 +54,7 @@ Auto: delete the gate tasks at once. Trivial design: delete Design + Design gate
 
 **Pick up.** No issue → `create-issue --title … --body "…" --column Ready` (context, requirements, key files; inline string, never a temp file). `view-issue --issue <n>` → `move-item --item <projectItemId> --column "In progress"` → `git checkout -b <short-slug> origin/main` → `pnpm install`. Project URL `…&issue=owner%7Crepo%7C<n>` → `n`. ALREADY DONE / NO CODE NEEDED → move to Done, no branch.
 
-**Design.** TRIVIAL (mechanical refactor, ≤5-line fix, cleanup, the issue already explains it; when in doubt) → one chat line "implementing: …", no doc, no gate. SUBSTANTIVE → `references/design-doc.md`, `open-file` it, then manual: AskUserQuestion approve / needs changes, loop; auto: proceed. Code proves the doc wrong → fix the doc, one line in chat, continue.
+**Design.** TRIVIAL (mechanical refactor, ≤5-line fix, cleanup, the issue already explains it; when in doubt) → one chat line "implementing: …", no doc, no gate. SUBSTANTIVE → read `references/design-doc.md` + `references/design-doc-example.md`, write it, `open-file` it, then manual: AskUserQuestion approve / needs changes, loop; auto: proceed. Code proves the doc wrong → fix the doc, one line in chat, continue.
 
 **Guides.** `./scripts/list_guides.ts` → pick every title whose "When…" matches the feature OR a line you will type (form, skeleton, text size, repo method; when unsure, pick it) → `./scripts/show_guides.ts <ids>` → follow; a neighbour file is not a guide. After code: `./scripts/recheck_guides.ts`, show what matches, fix (`ci_local.ts` and `create-pr` fail until it ran). READ-ONLY: never write a guide here; a missing standard is one line to the user.
 
