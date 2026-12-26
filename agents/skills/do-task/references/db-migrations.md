@@ -60,8 +60,8 @@ Two separate `/do-task` lifecycles.
 
 ## Deploy plan (write this at design time)
 
-If the Design step writes a design doc, and the change has a migration, the doc MUST
-include a **Deploy plan** section answering, in three short paragraphs:
+If the Design step writes a design doc, and the change has a migration, the doc's **Rollout**
+section states the ordering and its reason in one or two sentences. Work these out to get there:
 
 1. **Which case (1/2/3 above) and why.** Name the ordering you picked and the
    reason — "additive nullable column, expand, migrate before land."
