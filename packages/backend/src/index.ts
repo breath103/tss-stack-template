@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import { compress } from "hono/compress";
 import { HTTPException } from "hono/http-exception";
 import { parse as parseCookies } from "hono/utils/cookie";
 
@@ -24,6 +25,9 @@ app.onError((err, c) => {
     return c.json({ error: { type: "internal_server_error" } satisfies ApiErrorBody }, 500);
   }
 });
+
+// CloudFront can't gzip the API: streamed responses have no Content-Length, and /api/* uses CACHING_DISABLED.
+app.use(compress());
 
 // Mount better-auth handler
 app.on(["POST", "GET"], "/api/auth/*", c => auth.handler(c.req.raw));
