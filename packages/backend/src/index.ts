@@ -26,7 +26,7 @@ app.onError((err, c) => {
   }
 });
 
-// CloudFront does not gzip a streamed Lambda response: it has no Content-Length.
+// CloudFront can't gzip the API: streamed responses have no Content-Length, and /api/* uses CACHING_DISABLED.
 app.use(compress());
 
 // Mount better-auth handler
