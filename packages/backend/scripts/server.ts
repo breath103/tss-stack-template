@@ -3,11 +3,15 @@ process.title = "dev:backend:server";
 import path from "node:path";
 import { serve } from "@hono/node-server";
 import { loadConfig } from "shared/config";
-import { loadAndValidateEnv } from "shared/env-parser";
+import { envFailureMessage, loadAndValidateEnv } from "shared/env-parser";
 
 async function main(): Promise<void> {
   // Validate env vars (already loaded by with-env.sh)
-  loadAndValidateEnv(path.join(import.meta.dirname, "../src/env.d.ts"));
+  const env = loadAndValidateEnv(path.join(import.meta.dirname, "../src/env.d.ts"));
+  if (env.failure) {
+    console.error(envFailureMessage(env.failure));
+    process.exit(1);
+  }
 
   const { project, backend, dev } = loadConfig();
 

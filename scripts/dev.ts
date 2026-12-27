@@ -258,22 +258,24 @@ async function cmdForeground(stack: DevStack, config: TssConfig): Promise<void> 
     process.on(sig, () => shutdown());
   }
 
-  try {
-    await Promise.all([
-      backend.waitForStdout({ pattern: "Backend running on", timeout: 5000 }),
-      config.dev.prodBuild
-        ? frontend.waitForStdout({ pattern: "built in", timeout: READY_TIMEOUT_MS })
-        : // Match "http://localhost:" not "Local:" — vite bolds "Local" so its
-          // output is literally `Local\x1b[22m:`, and the ANSI reset between the
-          // word and the colon makes a plain "Local:" substring never match.
-          frontend.waitForStdout({ pattern: "localhost:", timeout: 5000 }),
-      edge.waitForStdout({ pattern: "Edge proxy running on", timeout: 5000 }),
-    ]);
-  } catch (error) {
-    const msg = error instanceof Error ? error.message : String(error);
-    console.error(`\x1b[31m${msg}\x1b[0m`);
-    shutdown(msg);
-  }
+  // Shuts down here, not after the `Promise.all`: it would wait for the slowest process first.
+  const waitUntilReady = async (child: DevProcess, pattern: string, timeout: number) => {
+    const { failure } = await child.waitForStdout({ pattern, timeout });
+    if (failure) {
+      console.error(`\x1b[31m${failure.message}\x1b[0m`);
+      shutdown(failure.message);
+    }
+  };
+  await Promise.all([
+    waitUntilReady(backend, "Backend running on", 5000),
+    config.dev.prodBuild
+      ? waitUntilReady(frontend, "built in", READY_TIMEOUT_MS)
+      : // Match "http://localhost:" not "Local:" — vite bolds "Local" so its
+        // output is literally `Local\x1b[22m:`, and the ANSI reset between the
+        // word and the colon makes a plain "Local:" substring never match.
+        waitUntilReady(frontend, "localhost:", 5000),
+    waitUntilReady(edge, "Edge proxy running on", 5000),
+  ]);
 
   ready = true;
   stack.write({ status: "ready", url: edgeUrl, pid: process.pid, tunnel: tunnel?.current() ?? { status: "disabled" } });

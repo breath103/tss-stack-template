@@ -30,8 +30,13 @@ function createHandler(proto: "http" | "https", expectedHost: string) {
     // Each listener also answers to plain `localhost:<port>` and
     // `127.0.0.1:<port>`. Bounce those to the canonical devHost so cookies
     // can't quietly re-pile under `localhost` again.
+    // no-store: browsers cache a 308 forever, and two projects that take turns on one
+    // port then redirect to each other (ERR_TOO_MANY_REDIRECTS).
     if (req.headers.host && req.headers.host !== expectedHost) {
-      res.writeHead(308, { Location: `${proto}://${expectedHost}${req.url ?? "/"}` });
+      res.writeHead(308, {
+        Location: `${proto}://${expectedHost}${req.url ?? "/"}`,
+        "Cache-Control": "no-store",
+      });
       res.end();
       return;
     }

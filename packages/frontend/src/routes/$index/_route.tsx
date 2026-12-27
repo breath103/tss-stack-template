@@ -1,8 +1,9 @@
 import type { ApiRoutes } from "@backend/api";
+import type { ResultOf } from "@kurtlee/result.ts";
 import { createRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 
-import { ApiClient } from "../../lib/api-client";
+import { ApiClient, type ApiFailure } from "../../lib/api-client";
 import { useApiErrorMessage } from "../../lib/api-error-message";
 import { rootRoute } from "../__root";
 
@@ -15,23 +16,22 @@ export const indexRoute = createRoute({
 });
 
 function Home() {
-  const [health, setHealth] = useState<Awaited<ReturnType<typeof api.fetch<"/api/health", "GET">>> | null>(null);
+  const [health, setHealth] = useState<ResultOf<typeof api.fetch<"/api/health", "GET">>["success"] | null>(null);
   const [message, setMessage] = useState<string | null>(null);
-  const [echoResult, setEchoResult] = useState<Awaited<ReturnType<typeof api.fetch<"/api/echo/:id", "POST">>> | null>(
+  const [echoResult, setEchoResult] = useState<ResultOf<typeof api.fetch<"/api/echo/:id", "POST">>["success"] | null>(
     null
   );
-  const [error, setError] = useState<unknown>(null);
+  const [failure, setFailure] = useState<ApiFailure | null>(null);
   const errorMessage = useApiErrorMessage();
 
   useEffect(() => {
-    api.fetch("/api/health", "GET").then(setHealth).catch(setError);
+    void api.fetch("/api/health", "GET").then(result => result.switch(setHealth, setFailure));
 
-    api
+    void api
       .fetch("/api/hello", "GET", { query: { name: "TypeSafe" } })
-      .then(data => setMessage(data.message))
-      .catch(setError);
+      .then(result => result.switch(hello => setMessage(hello.message), setFailure));
 
-    api
+    void api
       .fetch("/api/echo/:id", "POST", {
         params: { id: "test-123" },
         body: {
@@ -42,8 +42,7 @@ function Home() {
           },
         },
       })
-      .then(setEchoResult)
-      .catch(setError);
+      .then(result => result.switch(setEchoResult, setFailure));
   }, []);
 
   return (
@@ -53,7 +52,7 @@ function Home() {
         <p className="mt-1 text-gray-600">Type-Safe Full Serverless Stack</p>
       </div>
 
-      {error !== null && <p className="rounded-lg bg-red-50 p-4 text-red-700">{errorMessage(error)}</p>}
+      {failure !== null && <p className="rounded-lg bg-red-50 p-4 text-red-700">{errorMessage(failure)}</p>}
 
       <section className="rounded-lg bg-white p-6 shadow-sm">
         <h2 className="mb-4 text-xl font-semibold text-gray-800">Frontend Env</h2>

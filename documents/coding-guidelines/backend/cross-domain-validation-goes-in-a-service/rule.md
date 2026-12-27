@@ -11,9 +11,9 @@ Instead, define a **Service class** in the domain's directory next to the repo. 
 
 - Composes the repos it needs (cross-domain dependencies are explicit constructor params).
 - Performs the cross-cutting validation.
-- Returns `Result<Success, Failure>` (see `lib/result.ts`) — never throws for known failure modes.
+- Returns `Result<Success, Failure>` (from `@kurtlee/result.ts`) — never throws for known failure modes.
 
-The boundaries (route, job handler, …) become thin: call the service and `result.throwOr(f => ...)` to translate the failure variant to the boundary's own error shape (HTTPException for routes, plain Error for job handlers, exit code for CLIs). Adding a new variant in the service becomes a compile error at every `throwOr` callback that doesn't yet handle it — exactly the safety net the inline-validation pattern lacks.
+The boundaries (route, job handler, …) become thin: call the service and `result.throwFailure((f): HTTPException => ...).success` to translate the failure variant to the boundary's own error shape (HTTPException for routes, plain Error for job handlers, exit code for CLIs). Adding a new variant in the service becomes a compile error at every `throwFailure` callback that annotates its return type and doesn't yet handle it — exactly the safety net the inline-validation pattern lacks.
 
 ```ts
 // ✅ Correct — service composes repos, returns typed Result
@@ -36,34 +36,34 @@ export class TaskService {
 
 export const taskService = new TaskService(projectMembersRepo, tasksRepo);
 
-// routes/tasks.ts — boundary translates Result.failure → HTTPException via throwOr
+// routes/tasks.ts — boundary translates Result.failure → HTTPException via throwFailure
 route("/api/projects/:projectId/tasks", "POST", {
   body: taskWriteInputSchema,
   handler: async ({ body, c }) => {
     const project = c.get("requireProject")();
     return (await taskService.create(project.id, body))
-      .throwOr((f) => unknownAssignees(f.missing));
+      .throwFailure((f) => unknownAssignees(f.missing)).success;
   },
 });
 
 // jobs/import-tasks.ts — same service, different boundary translation
 export async function handleImportTaskJob(job: ImportTaskJob): Promise<Task> {
   return (await taskService.create(job.projectId, job.input))
-    .throwOr((f) => new Error(`unknown assignees: ${f.missing.join(", ")}`));
+    .throwFailure((f) => new Error(`unknown assignees: ${f.missing.join(", ")}`)).success;
 }
 
-// routes/tasks.ts — multi-variant uses an exhaustive switch inside throwOr
+// routes/tasks.ts — multi-variant uses an exhaustive switch inside throwFailure
 route("/api/projects/:projectId/tasks/:id", "PATCH", {
   body: taskPatchSchema,
   handler: async ({ params, body, c }) => {
     const project = c.get("requireProject")();
     return (await taskService.update(project.id, params.id, body))
-      .throwOr((f) => {
+      .throwFailure((f): HTTPException => {
         switch (f.code) {
           case "unknown_assignees": return unknownAssignees(f.missing);
           case "not_found":         return notFound();
         }
-      });
+      }).success;
   },
 });
 ```
@@ -99,19 +99,9 @@ Skip the service (call the repo directly) when:
 - The only failure mode is "row missing on update" — that's what `T | null` + `requireOrThrow` is for.
 - The failure modes are "row missing" and "unique index rejected it" on one single-table update — the repo method returns the `Result` itself (`backend/repo-update-miss-and-conflict-returns-result`).
 
-### `Result<T, E>` shape
+### Using a `Result<T, E>`
 
-Union of two classes, each carrying the value field that names its variant — `Success<T>.success: T` and `Failure<E>.failure: E`:
-
-```ts
-// lib/result.ts
-class Success<T> { constructor(readonly success: T) {} throwOr(...): T }
-class Failure<E> { constructor(readonly failure: E) {} throwOr(...): never }
-type  Result<T, E> = Success<T> | Failure<E>;
-const Result = { success: (v) => new Success(v), failure: (e) => new Failure(e) };
-```
-
-Construct via the `Result.success` / `Result.failure` factories — they produce instances with the `throwOr` method attached, which the boundary uses to translate-or-pass-through:
+Every `Result` has both fields, and one of them is `undefined`: `success` holds the value, `failure` the failure. A success is never `undefined`; with nothing to return, use `Result.success(null)`.
 
 ```ts
 // service
@@ -119,27 +109,22 @@ return Result.success(row);
 return Result.failure({ code: "not_found", id });
 
 // boundary — preferred form for translate-or-pass-through
-return result.throwOr((f) => unknownAssignees(f.missing));
+return result.throwFailure((f) => unknownAssignees(f.missing)).success;
 
 // boundary — multi-variant translation, exhaustive switch inside the callback
-return result.throwOr((f) => {
+return result.throwFailure((f): HTTPException => {
   switch (f.code) {
     case "unknown_assignees": return unknownAssignees(f.missing);
     case "not_found":         return notFound(f.id);
   }
-});
+}).success;
 ```
 
-When a boundary needs to *branch* on success/failure (not just translate), narrow with the `in` operator — TS narrows the union by exclusive property presence:
+When a boundary needs to *branch* on success/failure (not just translate), check `failure` and return early. Never use the `in` operator: both keys are always present, so `"success" in result` is true for a failure too.
 
 ```ts
-if ("success" in result) {
-  // result: Success<T>; access result.success
-} else {
-  // result: Failure<E>; access result.failure.code
-}
+if (result.failure) return showError(result.failure.code);
+result.success; // T
 ```
 
-Variant discriminator is **which key is present** (`success` vs `failure`), not a boolean tag — no `ok: boolean` field, no named-`value`-vs-named-`error` confusion.
-
-Failure values are themselves discriminated unions: `{ code: "unknown_assignees"; missing: string[] } | { code: "not_found"; id: string }`. The `code` literal is the discriminant inside the failure variant; the boundary's `throwOr` callback (or `switch`) handles each case exhaustively.
+Failure values are themselves discriminated unions: `{ code: "unknown_assignees"; missing: string[] } | { code: "not_found"; id: string }`. The `code` literal is the discriminant inside the failure variant; the boundary's `throwFailure` callback (or `switch`) handles each case exhaustively.

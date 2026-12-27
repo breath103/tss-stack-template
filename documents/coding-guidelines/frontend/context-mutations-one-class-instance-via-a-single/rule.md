@@ -20,8 +20,8 @@ named unit you can grep for, mock, or extend.
 // ✅ Correct — one class, one useMemo, single stable identity
 class TaskBoardMutations {
   async createGoal(p: { title: string; parent_id?: string | null }) {
-    const { data } = await api.fetch("/api/task-board/goals", "POST", { body: { ... } });
-    return data.goal;
+    const result = await api.fetch("/api/task-board/goals", "POST", { body: { ... } });
+    return result.mapSuccess(({ data }) => data.goal);
   }
   async updateGoal(id: string, updates: { title?: string; parent_id?: string | null }) { ... }
   async deleteGoal(id: string) { ... }

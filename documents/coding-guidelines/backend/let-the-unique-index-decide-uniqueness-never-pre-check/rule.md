@@ -73,8 +73,8 @@ when there is no `onConflict` to hang it on, which in practice means `UPDATE`.
 
 An insert has one way to fail, so `null` = taken is unambiguous. A rename has two: the
 row is gone, or the new value collides. `null` cannot carry both, so the repo returns
-`Result` (`lib/result.js`) with one code per failure and the route maps both in one
-`throwOr`. Never `executeTakeFirstOrThrow()` here: it turns the missing row into a 500.
+`Result` (`@kurtlee/result.ts`) with one code per failure and the route maps both in one
+`throwFailure`. Never `executeTakeFirstOrThrow()` here: it turns the missing row into a 500.
 
 ```ts
 // ✅ Correct — users-repository.ts
@@ -93,14 +93,14 @@ async changeEmail(
 }
 
 // routes/admin.ts
-const user = (await userAdminService.changeEmail(params.userId, body.email)).throwOr(failure => {
+const user = (await userAdminService.changeEmail(params.userId, body.email)).throwFailure((failure): ApiError => {
   switch (failure.code) {
     case "user_not_found":
       return userNotFound();
     case "user_email_taken":
       return new ApiError(409, { type: "user_email_taken", email: body.email });
   }
-});
+}).success;
 ```
 
 `backend/repo-miss-returns-null-route-throws-404` has the full table of which

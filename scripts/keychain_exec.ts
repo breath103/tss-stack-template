@@ -17,9 +17,14 @@ function main(): void {
   }
   const [command, ...commandArgs] = args.slice(separator + 1);
 
+  const secrets = new DevKeychain().secrets(args.slice(0, separator));
+  if (secrets.failure) {
+    console.error(DevKeychain.failureMessage(secrets.failure));
+    process.exit(1);
+  }
   const child = spawnSync(command, commandArgs, {
     stdio: "inherit",
-    env: { ...process.env, ...new DevKeychain().secrets(args.slice(0, separator)) },
+    env: { ...process.env, ...secrets.success },
   });
   if (child.error) throw child.error;
   process.exit(child.status ?? 1);

@@ -3,19 +3,19 @@ topic: Errors and fallbacks
 order: 20
 ---
 
-# When a failure is unexpected, call warning.send if the caller can continue, otherwise rethrow; never swallow it.
+# When you catch an exception (something unexpected), call warning.send if the caller can continue, otherwise rethrow; never swallow it.
 
-Every failure is one of two kinds. Decide which before you write the `try`/`catch`.
+Whatever goes wrong is one of two kinds. Decide which before you write the `try`/`catch`.
 
-- **Error** — something we do **not** expect to happen in production, cannot
+- **Exception** — something we do **not** expect to happen in production, cannot
   meaningfully recover from at runtime, and would have to *debug* if it ever
   fired (an IAM denial, a malformed internal payload, a "this can't
   happen" invariant break). You might *technically* be able to catch it, but
   there is no sensible recovery. This guide.
-- **Exception** — something we **know and expect** to happen in production:
-  `backend/error-vs-exception-handling`.
+- **Failure** — something we **know** will happen in production; it is returned as a
+  `Result`: `backend/error-vs-exception-handling`.
 
-An error has no recovery, so the only question is whether the surrounding
+An exception has no recovery, so the only question is whether the surrounding
 procedure can carry on without the part that failed:
 
 **If it CAN continue** (the failed step was best-effort — a realtime publish, a

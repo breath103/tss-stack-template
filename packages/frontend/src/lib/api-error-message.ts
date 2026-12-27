@@ -1,20 +1,15 @@
-import type { ApiErrorBody } from "@backend/types/api-error";
 import { useI18n } from "@ui/i18n/I18nContext";
 
-import { ApiRequestError } from "./api-client";
+import type { ApiFailure } from "./api-client";
 import dict from "./api-error-message.i18n.json";
 
-/** `(error) => text` for a caught API error. An `ApiRequestError` reads its `type`'s catalog
- *  entry with the body's fields substituted for `{field}`; anything else keeps its own message. */
-export function useApiErrorMessage(): (error: unknown) => string {
-  const i18n = useI18n(dict);
-  const messages: Record<ApiErrorBody["type"], string> = i18n;
-  return error => {
-    if (error instanceof ApiRequestError)
-      return Object.entries(error.body).reduce(
-        (text, [field, value]) => text.replaceAll(`{${field}}`, String(value)),
-        messages[error.body.type]
-      );
-    return error instanceof Error ? error.message : i18n.unknown;
-  };
+/** `(failure) => text` for a failed `api.fetch`: its `type`'s catalog entry, with the failure's
+ *  fields substituted for `{field}`. */
+export function useApiErrorMessage(): (failure: ApiFailure) => string {
+  const messages: Record<ApiFailure["type"], string> = useI18n(dict);
+  return failure =>
+    Object.entries(failure).reduce(
+      (text, [field, value]) => text.replaceAll(`{${field}}`, String(value)),
+      messages[failure.type]
+    );
 }

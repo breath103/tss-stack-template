@@ -13,7 +13,11 @@ Wire the handler through `useMutation`, swap the icon for a Spinner while `statu
 
 ```tsx
 // ✅ Correct — icon swaps, button disables, click is idempotent
-const remove = useMutation(async () => api.fetch("/api/tasks/:id", "DELETE", { params: { id } }), [id]);
+// throwFailure: useMutation sees a failure only when its body throws, and api.fetch returns one
+const remove = useMutation(
+  async () => (await api.fetch("/api/tasks/:id", "DELETE", { params: { id } })).throwFailure().success,
+  [id]
+);
 
 <button onClick={() => void remove.call()} disabled={remove.status === "loading"}>
   {remove.status === "loading" ? <Spinner className="size-3.5" /> : <Trash2 className="size-4" />}
@@ -25,7 +29,7 @@ const remove = useMutation(async () => api.fetch("/api/tasks/:id", "DELETE", { p
 import { useMutation } from "@/hooks/useMutation";
 
 const share = useMutation(async (folder: Folder) => {
-  await api.fetch("/api/tasks/:id/share", "POST", { ... });
+  (await api.fetch("/api/tasks/:id/share", "POST", { ... })).throwFailure();
 }, []);
 
 <Button onClick={() => { void share.call(folder); }} disabled={share.status === "loading"}>
@@ -47,6 +51,8 @@ const [error, setError] = useState<string | null>(null);
 
 const handleClick = async () => {
   setLoading(true);
-  try { await api.fetch(...); } catch (e) { setError(e.message); } finally { setLoading(false); }
+  const result = await api.fetch(...);
+  if (result.failure) setError(errorMessage(result.failure));
+  setLoading(false);
 };
 ```

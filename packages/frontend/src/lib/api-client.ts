@@ -1,16 +1,9 @@
 import type { ApiErrorBody } from "@backend/types/api-error";
+import { type Defined, Result } from "@kurtlee/result.ts";
 import { Subject } from "rxjs";
 
-/** A non-2xx response carrying a structured `{ error: ApiErrorBody }`. Show it with
- *  `useApiErrorMessage`, never `.message`. */
-export class ApiRequestError extends Error {
-  constructor(
-    readonly status: number,
-    readonly body: ApiErrorBody
-  ) {
-    super(body.type);
-  }
-}
+/** Why `ApiClient.fetch` failed. Show it with `useApiErrorMessage`. */
+export type ApiFailure = ApiErrorBody | { type: "network_error" };
 
 // Check if a type is never
 type IsNever<T> = [T] extends [never] ? true : false;
@@ -50,6 +43,8 @@ type HasRequired<T> =
       : true
     : true;
 
+type ResponseOf<T> = T extends { response: infer R extends Defined } ? R : never;
+
 export const unauthenticated$ = new Subject<void>();
 // Carries when the request started, so a reload can ignore responses already in flight.
 export const sessionStale$ = new Subject<number>();
@@ -60,7 +55,7 @@ export class ApiClient<T extends Routes> {
     ...args: HasRequired<T[P][M]> extends true
       ? [path: P, method: M, options: FetchOptions<T[P][M]>]
       : [path: P, method: M, options?: FetchOptions<T[P][M]>]
-  ): Promise<T[P][M] extends { response: infer R } ? R : never> {
+  ): Promise<Result<ResponseOf<T[P][M]>, ApiFailure>> {
     const [path, method, options] = args as [
       string,
       string,
@@ -102,17 +97,17 @@ export class ApiClient<T extends Routes> {
       method,
       headers: { "Content-Type": "application/json" },
       body: options?.body ? JSON.stringify(options.body) : undefined,
-    });
+    }).catch(() => null);
+    if (response === null) return Result.failure({ type: "network_error" });
 
     if (response.status === 401) unauthenticated$.next();
     if (!response.ok) {
       const { error } = (await response.json().catch(() => ({}))) as { error?: string | ApiErrorBody };
-      if (typeof error === "object") throw new ApiRequestError(response.status, error);
-      throw new Error(error ?? `HTTP ${response.status}`);
+      return Result.failure(typeof error === "object" ? error : { type: "http_error" });
     }
 
     if (response.headers.has("x-session-stale")) sessionStale$.next(startedAt);
 
-    return response.json() as Promise<T[P][M] extends { response: infer R } ? R : never>;
+    return Result.success((await response.json()) as ResponseOf<T[P][M]>);
   }
 }

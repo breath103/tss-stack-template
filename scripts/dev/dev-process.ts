@@ -1,5 +1,7 @@
 import { type ChildProcess as NodeChildProcess, spawn } from "node:child_process";
 
+import { Result } from "@kurtlee/result.ts";
+
 const OUTPUT_TAIL_LINES = 20;
 
 export class DevProcess {
@@ -61,34 +63,35 @@ export class DevProcess {
   }
 
   /** Resolves with the first stdout chunk containing `pattern` (a RegExp resolves with its match). */
-  waitForStdout(opts: { pattern: string | RegExp; timeout: number }): Promise<string> {
-    return new Promise((resolve, reject) => {
-      let settled = false;
-      const settle = (fn: () => void) => {
-        if (settled) return;
-        settled = true;
+  waitForStdout(opts: { pattern: string | RegExp; timeout: number }): Promise<Result<string, { message: string }>> {
+    return new Promise(resolve => {
+      const settle = (result: Parameters<typeof resolve>[0]) => {
         clearTimeout(timer);
         this.child.stdout?.off("data", onData);
-        fn();
+        resolve(result);
       };
 
       const timer = setTimeout(() => {
-        settle(() => reject(new Error(`[${this.name}] timed out waiting for "${opts.pattern}" (${opts.timeout}ms)`)));
+        settle(
+          Result.failure({
+            message: `[${this.name}] timed out waiting for "${opts.pattern}" (${opts.timeout}ms)`,
+          })
+        );
       }, opts.timeout);
 
       const onData = (d: Buffer) => {
         const text = d.toString();
         if (typeof opts.pattern === "string") {
-          if (text.includes(opts.pattern)) settle(() => resolve(text));
+          if (text.includes(opts.pattern)) settle(Result.success(text));
           return;
         }
         const match = opts.pattern.exec(text);
-        if (match) settle(() => resolve(match[0]));
+        if (match) settle(Result.success(match[0]));
       };
       this.child.stdout?.on("data", onData);
 
       this.child.on("exit", () => {
-        settle(() => reject(new Error(`[${this.name}] exited before "${opts.pattern}" was found`)));
+        settle(Result.failure({ message: `[${this.name}] exited before "${opts.pattern}" was found` }));
       });
     });
   }

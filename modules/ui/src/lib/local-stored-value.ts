@@ -24,32 +24,34 @@ export class LocalStoredValue<T> {
     }
     if (!raw) return null;
 
-    // Try superjson first (the format save() writes). On failure, fall back to
-    // plain JSON — handles values written before this slot was migrated to
-    // LocalStoredValue (plain string, JSON.stringify, etc.). The schema gate
-    // below is the safety net: anything that doesn't match the schema still
-    // evicts, so a legacy read can't poison callers. The next save() rewrites
-    // in superjson form, so the fallback fires at most once per slot per user.
-    let parsed: unknown;
-    try {
-      parsed = superjson.parse(raw);
-      if (parsed === undefined) throw new Error("superjson returned undefined");
-    } catch {
-      try {
-        parsed = JSON.parse(raw);
-      } catch {
-        // Plain string ("light", "en") — JSON.parse fails on bare words. Use
-        // the raw value so enum schemas can validate it.
-        parsed = raw;
-      }
-    }
-
-    const result = this.schema.safeParse(parsed);
+    const result = this.schema.safeParse(LocalStoredValue.decode(raw));
     if (!result.success) {
       this.clear();
       return null;
     }
     return result.data;
+  }
+
+  // Try superjson first (the format save() writes). On failure, fall back to
+  // plain JSON — handles values written before this slot was migrated to
+  // LocalStoredValue (plain string, JSON.stringify, etc.). The schema gate in
+  // load() is the safety net: anything that doesn't match the schema still
+  // evicts, so a legacy read can't poison callers. The next save() rewrites
+  // in superjson form, so the fallback fires at most once per slot per user.
+  private static decode(raw: string): unknown {
+    try {
+      const parsed: unknown = superjson.parse(raw);
+      if (parsed !== undefined) return parsed;
+    } catch {
+      /* not superjson: a legacy value, decoded below */
+    }
+    try {
+      return JSON.parse(raw);
+    } catch {
+      // Plain string ("light", "en") — JSON.parse fails on bare words. Use
+      // the raw value so enum schemas can validate it.
+      return raw;
+    }
   }
 
   save(value: T): void {

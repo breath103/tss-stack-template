@@ -18,7 +18,7 @@ description: "Manage GitHub Project board issues and full lifecycle task executi
 5. **OPEN, DON'T LINK.** Anything the user should look at (doc, page, PR) → `cli.ts open-file` / `cli.ts open-url` right before you mention it. EXACT DEEP LINK (real route, id, tab), never the bare origin. Never bash `open`, never Chrome MCP.
 6. **FRESH BASE.** `git fetch origin` first. Existing branch → `cli.ts check-main`; behind → `git rebase origin/main`, `pnpm install`. Never `git checkout main` (worktrees), never merge main into the branch. Dirty tree on arrival → ask.
 7. **HOLD = PAUSE.** "Hold" / "don't land yet" → stop with Land + Cleanup tasks open and dev running.
-8. **LOOK BEFORE CLAIMING.** UI is verified only by a screenshot you read and critiqued (`references/e2e.md`).
+8. **LOOK BEFORE CLAIMING OR ASKING.** UI is verified only by a screenshot you read and critiqued (`references/e2e.md`). The user looks at the ORCA tab, not your headless Chrome: a different profile, cache and cookies. After every `open-url`, READ the Orca screenshot it prints. Never say "works", and never ask the user to look or judge, before that screenshot shows the right page. Exit 1, an error page, a login wall or a wrong page → it is YOUR bug: find the cause, fix it, open it again. Never use the user as the tester.
 9. **ONE PR** unless asked. **YOU START IT, YOU KILL IT**: every background task you launch.
 
 No TaskCreate / AskUserQuestion (Kiro, …)? Say so; keep the list as a `- [ ]` checklist in `.tmp/do-task-<issue>.md`; ask gates as numbered options in chat and end the turn.
@@ -33,7 +33,7 @@ Guides: list_guides → show_guides <ids>
 Implement: <file> — <change>                  (one per unit)
 Recheck guides: recheck_guides.ts
 Verify: Loop A screenshots, critiqued
-Result gate: open-url page → ask              (open-url in both modes; ask in manual)
+Result gate: open-url page → read its Orca screenshot → ask   (ask in manual only)
 Polish 1: /rethink-and-simplify
 Polish 2: /enforce-coding-guideline
 Open PR → open-url PR
@@ -62,7 +62,7 @@ Auto: delete the gate tasks at once. Trivial design: delete Design + Design gate
 
 **Verify.** `references/e2e.md`. Loop A (live) for everything; Loop B (one scenario, once) only when it says so. One critique line per screenshot.
 
-**Result gate.** `open-url` the exact page on an example that shows every case (both modes). "Make it look like Y" → diff against Y yourself first. Manual: AskUserQuestion works / tweaks → fix → Loop A → ask again.
+**Result gate.** `open-url` the exact page on an example that shows every case (both modes), then Read the Orca screenshot it prints (rule 8). Not right → fix and reopen; do not ask yet. "Make it look like Y" → diff against Y yourself first. Manual: AskUserQuestion works / tweaks → fix → Loop A → ask again.
 
 **Polish.** Inline via Skill, in order, two tasks: `/rethink-and-simplify`, then `/enforce-coding-guideline`. Commit after each. Skip for pure CSS value tweaks, docs-only, test-only. Visible change → Loop A.
 
