@@ -29,7 +29,7 @@ another path, or tells the person which command to run.
 | `DevKeychain.store`, `.secrets` | `null`, the values | `invalid_name`, `keychain_missing` |
 | `DevKeychain.names` | the names | `keychain_missing` |
 | `Guides.pick` | the guides | `{ code: "unknown_guides", numbers, count }` |
-| `DevProcess.waitForStdout` | the matched text | `timed_out`, `exited_early` |
+| `DevProcess.waitForStdout` | the matched text | `{ message }`: it timed out or exited early |
 | `waitForCdp` (e2e Chrome) | the endpoint | `cdp_timed_out` |
 
 `LocalStoredValue.load` throws only to reach its own `catch`. That becomes a plain branch, with no `Result`.

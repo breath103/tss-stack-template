@@ -63,10 +63,7 @@ export class DevProcess {
   }
 
   /** Resolves with the first stdout chunk containing `pattern` (a RegExp resolves with its match). */
-  waitForStdout(opts: {
-    pattern: string | RegExp;
-    timeout: number;
-  }): Promise<Result<string, { code: "timed_out" | "exited_early"; message: string }>> {
+  waitForStdout(opts: { pattern: string | RegExp; timeout: number }): Promise<Result<string, { message: string }>> {
     return new Promise(resolve => {
       const settle = (result: Parameters<typeof resolve>[0]) => {
         clearTimeout(timer);
@@ -77,7 +74,6 @@ export class DevProcess {
       const timer = setTimeout(() => {
         settle(
           Result.failure({
-            code: "timed_out",
             message: `[${this.name}] timed out waiting for "${opts.pattern}" (${opts.timeout}ms)`,
           })
         );
@@ -95,12 +91,7 @@ export class DevProcess {
       this.child.stdout?.on("data", onData);
 
       this.child.on("exit", () => {
-        settle(
-          Result.failure({
-            code: "exited_early",
-            message: `[${this.name}] exited before "${opts.pattern}" was found`,
-          })
-        );
+        settle(Result.failure({ message: `[${this.name}] exited before "${opts.pattern}" was found` }));
       });
     });
   }
