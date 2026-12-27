@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 
+import { Result, type ResultOf } from "@kurtlee/result.ts";
 import { findProjectRoot, loadConfig } from "shared/config";
 
 /**
@@ -31,8 +32,8 @@ export class DevKeychain {
 
   /** Stores the value typed into a macOS hidden-input dialog, replacing an existing item. */
   set(name: string) {
-    DevKeychain.assertName(name);
-    this.assertExists();
+    const problem = this.problemWith([name]);
+    if (problem) return Result.failure(problem);
     const value = execFileSync(
       "osascript",
       [
@@ -41,58 +42,69 @@ export class DevKeychain {
       ],
       { encoding: "utf8" }
     ).trim();
-    if (value.length === 0) throw new Error("no value entered");
-    this.store(name, value);
+    if (value.length === 0) return Result.failure({ code: "no_value_entered" });
+    return this.store(name, value);
   }
 
   /** Stores a value this process generated (a minted access key), replacing an existing item. */
   store(name: string, value: string) {
-    DevKeychain.assertName(name);
-    this.assertExists();
+    const problem = this.problemWith([name]);
+    if (problem) return Result.failure(problem);
     // `security -i` reads the command from stdin, which keeps the value out of `ps`;
     // `-X` takes it as hex, so nothing in it needs quoting.
     execFileSync("security", ["-i"], {
       input: `add-generic-password -U -a ${this.account} -s ${name} -X ${Buffer.from(value).toString("hex")} "${this.file}"\n`,
       stdio: ["pipe", "inherit", "inherit"],
     });
+    return Result.success(null);
   }
 
   /** Item names. Attributes are readable while the keychain is locked. */
   names() {
-    this.assertExists();
-    return Array.from(
-      execFileSync("security", ["dump-keychain", this.file], { encoding: "utf8" }).matchAll(
-        /^\s*"svce"<blob>="(.+)"$/gm
-      ),
-      match => match[1]
+    const problem = this.problemWith([]);
+    if (problem) return Result.failure(problem);
+    return Result.success(
+      Array.from(
+        execFileSync("security", ["dump-keychain", this.file], { encoding: "utf8" }).matchAll(
+          /^\s*"svce"<blob>="(.+)"$/gm
+        ),
+        match => match[1]
+      )
     );
   }
 
   secrets(names: string[]) {
-    names.forEach(DevKeychain.assertName);
-    this.assertExists();
-    return Object.fromEntries(
-      names.map(name => [
-        name,
-        execFileSync("security", ["find-generic-password", "-a", this.account, "-s", name, "-w", this.file], {
-          encoding: "utf8",
-          stdio: ["ignore", "pipe", "inherit"],
-        }).trimEnd(),
-      ])
+    const problem = this.problemWith(names);
+    if (problem) return Result.failure(problem);
+    return Result.success(
+      Object.fromEntries(
+        names.map(name => [
+          name,
+          execFileSync("security", ["find-generic-password", "-a", this.account, "-s", name, "-w", this.file], {
+            encoding: "utf8",
+            stdio: ["ignore", "pipe", "inherit"],
+          }).trimEnd(),
+        ])
+      )
     );
   }
 
-  private static assertName(this: void, name: string) {
-    if (!DevKeychain.NAME.test(name)) {
-      throw new Error(`"${name}" is not an item name: use the environment variable it becomes, e.g. ANALYTICS_API_KEY`);
+  static failureMessage(failure: ResultOf<DevKeychain["set"]>["failure"]): string {
+    switch (failure.code) {
+      case "invalid_name":
+        return `"${failure.name}" is not an item name: use the environment variable it becomes, e.g. ANALYTICS_API_KEY`;
+      case "keychain_missing":
+        return "development.keychain-db does not exist: create it once with ./scripts/keychain_create.ts";
+      case "no_value_entered":
+        return "no value entered";
     }
   }
 
   // `security` reads a missing keychain file as an empty one: `dump-keychain` exits 0 with
   // no items and `find-generic-password` fails "item could not be found".
-  private assertExists() {
-    if (!fs.existsSync(this.file)) {
-      throw new Error("development.keychain-db does not exist: create it once with ./scripts/keychain_create.ts");
-    }
+  private problemWith(names: string[]): { code: "invalid_name"; name: string } | { code: "keychain_missing" } | null {
+    const invalid = names.find(name => !DevKeychain.NAME.test(name));
+    if (invalid !== undefined) return { code: "invalid_name", name: invalid };
+    return fs.existsSync(this.file) ? null : { code: "keychain_missing" };
   }
 }

@@ -3,18 +3,14 @@ import path from "node:path";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { loadConfig } from "shared/config";
-import { parseEnvDts, validateEnv } from "shared/env-parser";
+import { envFailureMessage, parseEnvDts, validateEnv } from "shared/env-parser";
 import { defineConfig } from "vite";
 
 const config = loadConfig();
 
 // Parse env.d.ts and validate against process.env (loaded by scripts/dev.ts or deploy.ts)
 const vars = parseEnvDts(path.resolve(import.meta.dirname, "src/env.d.ts"));
-const { missing, provided } = validateEnv(vars);
-
-if (missing.length > 0) {
-  throw new Error(`Missing required env vars:\n  ${missing.join("\n  ")}`);
-}
+const provided = validateEnv(vars).throwFailure(failure => new Error(envFailureMessage(failure))).success;
 
 // Create define entries for process.env.*
 const envDefines = Object.fromEntries(vars.map(v => [`process.env.${v.name}`, JSON.stringify(provided[v.name] ?? "")]));

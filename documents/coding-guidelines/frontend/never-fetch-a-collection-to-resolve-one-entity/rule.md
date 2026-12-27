@@ -56,7 +56,7 @@ stays absent from the cache and the reader renders its not-found state.
 const tasksLoader = createEntityLoader(
   "tasks",
   ids => api.fetch("/api/projects/:projectId/tasks/by-ids", "POST", { params: { projectId }, body: { ids } })
-           .then(r => r.tasks),
+           .then(r => r.throwFailure().success.tasks),
   { debounceMs: 10 },   // also merges loads that land on separate ticks
 );
 

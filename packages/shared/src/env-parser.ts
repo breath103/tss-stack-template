@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { Result, type ResultOf } from "@kurtlee/result.ts";
 
 interface EnvVar {
   name: string;
@@ -77,10 +78,7 @@ export function parseEnvDts(envDtsPath: string): EnvVar[] {
     });
 }
 
-export function validateEnv(
-  vars: EnvVar[],
-  env: Record<string, string | undefined> = process.env
-): { missing: string[]; provided: Record<string, string> } {
+export function validateEnv(vars: EnvVar[], env: Record<string, string | undefined> = process.env) {
   const missing: string[] = [];
   const provided: Record<string, string> = {};
 
@@ -97,16 +95,13 @@ export function validateEnv(
     }
   }
 
-  return { missing, provided };
+  return missing.length > 0 ? Result.failure({ code: "env_vars_missing", missing }) : Result.success(provided);
 }
 
-export function loadAndValidateEnv(envDtsPath: string): Record<string, string> {
-  const vars = parseEnvDts(envDtsPath);
-  const { missing, provided } = validateEnv(vars);
+export function loadAndValidateEnv(envDtsPath: string) {
+  return validateEnv(parseEnvDts(envDtsPath));
+}
 
-  if (missing.length > 0) {
-    throw new Error(`Missing required env vars:\n  ${missing.join("\n  ")}`);
-  }
-
-  return provided;
+export function envFailureMessage({ missing }: ResultOf<typeof validateEnv>["failure"]): string {
+  return `Missing required env vars:\n  ${missing.join("\n  ")}`;
 }

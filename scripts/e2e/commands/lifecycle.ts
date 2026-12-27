@@ -2,6 +2,7 @@ import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 
+import { Result } from "@kurtlee/result.ts";
 import { chromium } from "playwright";
 import { z } from "zod";
 
@@ -11,18 +12,18 @@ import * as status from "../status.js";
 
 const PROFILE_DIR = path.join(TMP_DIR, `e2e-chrome-profile-${status.NAMESPACE}`);
 
-async function waitForCdp(port: number, timeoutMs = 10_000): Promise<string> {
+async function waitForCdp(port: number, timeoutMs = 10_000) {
   const start = Date.now();
   while (Date.now() - start < timeoutMs) {
     try {
       const res = await fetch(`http://127.0.0.1:${port}/json/version`);
       const data = (await res.json()) as { webSocketDebuggerUrl: string };
-      return data.webSocketDebuggerUrl;
+      return Result.success(data.webSocketDebuggerUrl);
     } catch {
       await new Promise(r => setTimeout(r, 200));
     }
   }
-  throw new Error(`Timed out waiting for CDP on port ${port}`);
+  return Result.failure("cdp_timed_out");
 }
 
 export const start = new Command("Start headless Chrome (stores CDP endpoint)", z.tuple([]), async () => {
@@ -61,8 +62,12 @@ export const start = new Command("Start headless Chrome (stores CDP endpoint)", 
   }
 
   const endpoint = await waitForCdp(status.CDP_PORT);
-  status.write({ cdpEndpoint: endpoint, pid: chrome.pid });
-  console.log(`started | pid:${chrome.pid} | ${endpoint}`);
+  if (endpoint.failure) {
+    console.error(`Timed out waiting for CDP on port ${status.CDP_PORT}`);
+    process.exit(1);
+  }
+  status.write({ cdpEndpoint: endpoint.success, pid: chrome.pid });
+  console.log(`started | pid:${chrome.pid} | ${endpoint.success}`);
 });
 
 export const stop = new Command("Stop headless Chrome", z.tuple([]), () => {

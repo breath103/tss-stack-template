@@ -45,7 +45,7 @@ const start = useMutation(async () => {
 }, [provider, callbackURL, errorCallbackURL]);
 
 const allow = useMutation(async () => {
-  const { redirectTo } = await api.fetch("/api/oauth/consent", "POST", { body });
+  const { redirectTo } = (await api.fetch("/api/oauth/consent", "POST", { body })).throwFailure().success;
   await waitUntilPageLeave(redirectTo);
 }, [body]);
 
@@ -62,7 +62,7 @@ const start = useMutation(async () => {
 }, [provider, callbackURL, errorCallbackURL]);
 
 const allow = useMutation(async () => {
-  const { redirectTo } = await api.fetch("/api/oauth/consent", "POST", { body });
+  const { redirectTo } = (await api.fetch("/api/oauth/consent", "POST", { body })).throwFailure().success;
   location.href = redirectTo;
 }, [body]);
 

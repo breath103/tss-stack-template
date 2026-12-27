@@ -13,7 +13,7 @@ Not-found returns `T | null` (or `boolean` for existence checks). The route laye
 |---|---|---|
 | read, update or delete by id | `T \| null` — `null` = no such row. `executeTakeFirst()`, never `executeTakeFirstOrThrow()` | `requireOrThrow(…, notFound)` |
 | insert guarded by a unique index | `T \| null` — an insert cannot miss, so `null` = the index rejected it | `requireOrThrow(…, taken)` |
-| update that can miss **and** hit a unique index | `Result` with a code for each: `backend/repo-update-miss-and-conflict-returns-result` | `.throwOr(…)` |
+| update that can miss **and** hit a unique index | `Result` with a code for each: `backend/repo-update-miss-and-conflict-returns-result` | `.throwFailure(…).success` |
 
 The error factory passed to `requireOrThrow` is lazy — the `new HTTPException` cost only happens on the miss path. Hoist it to a module-level `const` per resource so every callsite reuses the same message.
 

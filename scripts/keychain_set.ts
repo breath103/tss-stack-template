@@ -12,7 +12,11 @@ function main(): void {
     console.error("Usage: ./scripts/keychain_set.ts <NAME>");
     process.exit(2);
   }
-  new DevKeychain().set(positionals[0]);
+  const { failure } = new DevKeychain().set(positionals[0]);
+  if (failure) {
+    console.error(DevKeychain.failureMessage(failure));
+    process.exit(1);
+  }
   console.log(`stored ${positionals[0]} — commit development.keychain-db`);
 }
 

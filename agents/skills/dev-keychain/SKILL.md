@@ -67,7 +67,12 @@ every call through `keychain_exec.ts` like this, so the agent never handles the 
 ```ts
 import { DevKeychain } from "<relative path>/scripts/keychain/dev-keychain.js";
 
-const { ANALYTICS_API_KEY } = new DevKeychain().secrets(["ANALYTICS_API_KEY"]);
+const secrets = new DevKeychain().secrets(["ANALYTICS_API_KEY"]);
+if (secrets.failure) {
+  console.error(DevKeychain.failureMessage(secrets.failure));
+  process.exit(1);
+}
+const { ANALYTICS_API_KEY } = secrets.success;
 ```
 
 Hand the values to an SDK client or a child process's `env`, never to a log. When a run
@@ -79,8 +84,8 @@ new S3Client({ credentials: () => Promise.resolve(loadKey()) }); // loadKey() ca
 ```
 
 A script that mints a credential itself (creates an IAM key, say) writes it with
-`new DevKeychain().store(NAME, value)`, never printing it, and tells the user to commit
-`development.keychain-db`.
+`new DevKeychain().store(NAME, value)`, never printing it, checks the returned `.failure`
+the same way, and tells the user to commit `development.keychain-db`.
 
 ## Adding a secret
 

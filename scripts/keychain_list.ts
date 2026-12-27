@@ -5,7 +5,12 @@
 import { DevKeychain } from "./keychain/dev-keychain.js";
 
 function main(): void {
-  console.log(new DevKeychain().names().join("\n"));
+  const names = new DevKeychain().names();
+  if (names.failure) {
+    console.error(DevKeychain.failureMessage(names.failure));
+    process.exit(1);
+  }
+  console.log(names.success.join("\n"));
 }
 
 main();

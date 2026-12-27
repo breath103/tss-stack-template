@@ -7,3 +7,6 @@ confirmModulesPurge: false
 
 allowBuilds:
   esbuild: true
+
+minimumReleaseAgeExclude:
+  - '@kurtlee/result.ts@0.9.0'

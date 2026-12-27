@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
+import { Result } from "@kurtlee/result.ts";
 import { isEnabled, projectUses } from "shared/uses";
 
 /** The coding guides under `documents/coding-guidelines/<group>/<slug>/rule.md`. */
@@ -71,12 +72,9 @@ export class Guides {
   pick(numbers: number[]) {
     const guides = this.all();
     const unknown = numbers.filter(number => !Number.isInteger(number) || number < 1 || number > guides.length);
-    if (unknown.length > 0) {
-      throw new Error(
-        `No guide ${unknown.join(", ")}. Valid numbers are 1-${guides.length} (./scripts/list_guides.ts).`
-      );
-    }
-    return numbers.map(number => guides[number - 1]);
+    return unknown.length > 0
+      ? Result.failure({ code: "unknown_guides", numbers: unknown, count: guides.length })
+      : Result.success(numbers.map(number => guides[number - 1]));
   }
 
   private static parse(file: string) {

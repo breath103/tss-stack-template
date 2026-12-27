@@ -91,13 +91,12 @@ export class Tunnel {
       // and then. Everything else in dev works without it.
       { color: "\x1b[36m", onCrash: reason => console.error(`\x1b[33m${reason}\x1b[0m`) }
     );
-    try {
-      const url = await this.process.waitForStdout({ pattern: HOSTNAME, timeout: MINT_TIMEOUT_MS });
-      this.setState({ status: "ready", url });
-    } catch (error) {
-      const msg = error instanceof Error ? error.message : String(error);
-      console.error(`\x1b[33m${msg}: chat VMs cannot reach this dev server\x1b[0m`);
+    const hostname = await this.process.waitForStdout({ pattern: HOSTNAME, timeout: MINT_TIMEOUT_MS });
+    if (hostname.failure) {
+      console.error(`\x1b[33m${hostname.failure.message}: chat VMs cannot reach this dev server\x1b[0m`);
       this.setState({ status: "down" });
+    } else {
+      this.setState({ status: "ready", url: hostname.success });
     }
   }
 
