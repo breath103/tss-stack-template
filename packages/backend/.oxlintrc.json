@@ -2,6 +2,9 @@
   "$schema": "../../node_modules/oxlint/configuration_schema.json",
   "extends": ["../../.oxlintrc.json"],
   "ignorePatterns": ["src/types/database.generated.ts"],
+  "rules": {
+    "local/destructure-props-in-signature": "error"
+  },
   "overrides": [
     {
       "files": ["src/**"],

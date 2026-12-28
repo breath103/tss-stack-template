@@ -8,6 +8,7 @@
 // `uses` array — so the same plugin ships everywhere and each project's manifest
 // decides which add-on rules are live. Untagged (baseline) rules always run.
 import { isEnabled, projectUses } from "../uses.ts";
+import destructurePropsInSignature from "./destructure-props-in-signature.ts";
 import expiredTodo from "./expired-todo.ts";
 import noAsError from "./no-as-error.ts";
 import noClassScopedModuleConst from "./no-class-scoped-module-const.ts";
@@ -44,6 +45,7 @@ const gate = (rule: { meta?: { requires?: string | string[] } }) =>
 export default {
   meta: { name: "local" },
   rules: {
+    "destructure-props-in-signature": gate(destructurePropsInSignature),
     "expired-todo": gate(expiredTodo),
     "no-single-use-type": gate(noSingleUseType),
     "no-extraneous-dependencies": gate(noExtraneousDependencies),
