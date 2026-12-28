@@ -7,6 +7,7 @@
     }
   },
   "rules": {
+    "local/destructure-props-in-signature": "error",
     "local/no-double-cast": "error",
     "local/no-class-scoped-module-const": "error",
     "local/no-manual-date-format": "error",

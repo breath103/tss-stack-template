@@ -14,14 +14,6 @@ interface BackendStackId {
   name: string;
 }
 
-// oxlint-disable-next-line local/no-single-use-type -- CDK stack props contract extending StackProps; the named interface is the idiom
-interface BackendStackProps extends cdk.StackProps {
-  project: string;
-  name: string;
-  envVars: Record<string, string>;
-  prewarmLambda?: boolean;
-}
-
 export class BackendStack extends cdk.Stack {
   static id({ project, name }: BackendStackId): string {
     return `${project}-backend-${name}`;
@@ -31,11 +23,24 @@ export class BackendStack extends cdk.Stack {
     return `${project}-backend-${name}-handler`;
   }
 
-  constructor(scope: Construct, props: BackendStackProps) {
-    const id = BackendStack.id({ project: props.project, name: props.name });
-    super(scope, id, props);
+  constructor(
+    scope: Construct,
+    {
+      project,
+      name,
+      envVars,
+      prewarmLambda,
+      ...stackProps
+    }: cdk.StackProps & {
+      project: string;
+      name: string;
+      envVars: Record<string, string>;
+      prewarmLambda?: boolean;
+    }
+  ) {
+    super(scope, BackendStack.id({ project, name }), stackProps);
 
-    const functionName = BackendStack.functionName({ project: props.project, name: props.name });
+    const functionName = BackendStack.functionName({ project, name });
 
     const fn = new lambda.Function(this, "Handler", {
       functionName,
@@ -47,11 +52,11 @@ export class BackendStack extends cdk.Stack {
       logGroup: new logs.LogGroup(this, "HandlerLogGroup", {
         logGroupName: `/aws/lambda/${functionName}`,
         retention: logs.RetentionDays.TWO_MONTHS,
-        removalPolicy: props.name === "main" ? cdk.RemovalPolicy.RETAIN : cdk.RemovalPolicy.DESTROY,
+        removalPolicy: name === "main" ? cdk.RemovalPolicy.RETAIN : cdk.RemovalPolicy.DESTROY,
       }),
       environment: {
         NODE_ENV: "production",
-        ...props.envVars,
+        ...envVars,
       },
     });
 
@@ -60,7 +65,7 @@ export class BackendStack extends cdk.Stack {
       invokeMode: lambda.InvokeMode.RESPONSE_STREAM,
     });
 
-    if (props.prewarmLambda) {
+    if (prewarmLambda) {
       new events.Rule(this, "WarmerSchedule", {
         schedule: events.Schedule.rate(cdk.Duration.minutes(5)),
         targets: [
