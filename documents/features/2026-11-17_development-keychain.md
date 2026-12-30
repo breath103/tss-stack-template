@@ -33,7 +33,9 @@ database dumps.
 ```
 
 Locked keychain → macOS dialog → the developer types the password → the command runs.
-Unlocked → no dialog.
+Unlocked → no dialog. `./scripts/keychain_unlock.ts` unlocks it at a terminal prompt instead,
+for a developer who can't find the dialog or doesn't want it; `security` reads the password
+itself, so it stays out of the script and the shell history.
 
 ## Decisions
 
@@ -55,9 +57,9 @@ the same on every machine. Logout or a reboot still locks it.
 
 ### D3 — Secrets reach a command as environment variables
 
-There are four scripts (`keychain_create`, `keychain_set`, `keychain_list`,
-`keychain_exec`) and no `get`. An item is named after the environment variable it becomes,
-and `keychain_exec.ts <NAME>… -- <command>` runs the command with those set, so a key never
+There are five scripts (`keychain_create`, `keychain_unlock`, `keychain_set`,
+`keychain_list`, `keychain_exec`) and no `get`. An item is named after the environment
+variable it becomes, and `keychain_exec.ts <NAME>… -- <command>` runs the command with those set, so a key never
 has to be printed into a terminal or an agent transcript to be used. `set` collects the
 value in a macOS hidden-input dialog: it works whether the developer or the agent launches
 the command, and the agent never sees what was typed. Scripts use `DevKeychain.secrets()`
@@ -79,7 +81,7 @@ as "could not be found".
 ## Key files
 
 - `scripts/keychain/dev-keychain.ts` — `DevKeychain`, the only code that calls `security`
-- `scripts/keychain_create.ts`, `keychain_set.ts`, `keychain_list.ts`, `keychain_exec.ts`
+- `scripts/keychain_create.ts`, `keychain_unlock.ts`, `keychain_set.ts`, `keychain_list.ts`, `keychain_exec.ts`
 - `.claude/skills/dev-keychain/SKILL.md` — how to use and extend it
 - `.gitignore` — `/.fl????????`, the lock file macOS drops beside a keychain file
 
