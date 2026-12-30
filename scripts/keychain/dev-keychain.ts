@@ -1,4 +1,4 @@
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -8,9 +8,10 @@ import { findProjectRoot, loadConfig } from "shared/config";
 /**
  * `development.keychain-db`: the macOS keychain file committed at the repo root, holding
  * development-side secrets. Every read and write goes through `/usr/bin/security`, so a
- * locked keychain is unlocked in macOS's own password dialog and the password never
- * reaches this process. No method returns a secret to a caller that would print it:
- * `secrets()` exists to become a child process's environment or an SDK client's credentials.
+ * locked keychain is unlocked in macOS's own password dialog, or at `security`'s terminal
+ * prompt (`unlock()`), and the password never reaches this process. No method returns a
+ * secret to a caller that would print it: `secrets()` exists to become a child process's
+ * environment or an SDK client's credentials.
  */
 export class DevKeychain {
   private static readonly NAME = /^[A-Z][A-Z0-9_]*$/;
@@ -28,6 +29,15 @@ export class DevKeychain {
     execFileSync("security", ["set-keychain-settings", "-u", "-t", String(7 * 24 * 60 * 60), this.file], {
       stdio: "inherit",
     });
+  }
+
+  unlock() {
+    const problem = this.problemWith([]);
+    if (problem) return Result.failure(problem);
+    if (!process.stdin.isTTY) return Result.failure({ code: "no_terminal" });
+    const { status, error } = spawnSync("security", ["unlock-keychain", this.file], { stdio: "inherit" });
+    if (error) throw error;
+    return status === 0 ? Result.success(null) : Result.failure({ code: "unlock_failed" });
   }
 
   /** Stores the value typed into a macOS hidden-input dialog, replacing an existing item. */
@@ -89,7 +99,7 @@ export class DevKeychain {
     );
   }
 
-  static failureMessage(failure: ResultOf<DevKeychain["set"]>["failure"]): string {
+  static failureMessage(failure: ResultOf<DevKeychain["set"] | DevKeychain["unlock"]>["failure"]): string {
     switch (failure.code) {
       case "invalid_name":
         return `"${failure.name}" is not an item name: use the environment variable it becomes, e.g. ANALYTICS_API_KEY`;
@@ -97,6 +107,10 @@ export class DevKeychain {
         return "development.keychain-db does not exist: create it once with ./scripts/keychain_create.ts";
       case "no_value_entered":
         return "no value entered";
+      case "no_terminal":
+        return "no terminal to type the password in: run ./scripts/keychain_unlock.ts in your own terminal window";
+      case "unlock_failed":
+        return "development.keychain-db was not unlocked: use the team's keychain password, not your Mac login password";
     }
   }
 

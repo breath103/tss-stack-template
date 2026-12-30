@@ -1,6 +1,6 @@
 ---
 name: dev-keychain
-description: Store and use development-side secrets (third-party API keys, narrowly scoped cloud access keys) in development.keychain-db, the encrypted macOS keychain committed at the repo root. Use when a script, a skill or an agent session needs a secret to reach an external service from a laptop; when the user asks to add, store, rotate or list a dev secret, API key or token; when a command needs a credential that is not in .env; or when keychain_exec, keychain_set, keychain_list, keychain_create, DevKeychain or development.keychain-db come up, including a keychain password dialog or "could not be found in the keychain".
+description: Store and use development-side secrets (third-party API keys, narrowly scoped cloud access keys) in development.keychain-db, the encrypted macOS keychain committed at the repo root. Use when a script, a skill or an agent session needs a secret to reach an external service from a laptop; when the user asks to add, store, rotate or list a dev secret, API key or token; when a command needs a credential that is not in .env; or when keychain_exec, keychain_set, keychain_list, keychain_unlock, keychain_create, DevKeychain or development.keychain-db come up, including a keychain password dialog or "could not be found in the keychain".
 ---
 
 # Development keychain
@@ -22,9 +22,11 @@ not change the file, so `git status` stays clean; only `keychain_set` / `store` 
    key works, run the real command that uses it.
 2. **Never ask the user to paste a secret into chat.** Run `./scripts/keychain_set.ts <NAME>`;
    macOS collects the value in a hidden-input dialog.
-3. **Never call `security` on `development.keychain-db` by hand**, including
-   `security unlock-keychain`: the macOS dialog is the only place the password is typed.
+3. **Never call `security` on `development.keychain-db` yourself.**
    `scripts/keychain/dev-keychain.ts` (`DevKeychain`) is the only code that calls `security`.
+   The user types the password in one of two places: the macOS dialog, or
+   `./scripts/keychain_unlock.ts` in their own terminal window. When they ask to unlock from
+   the terminal, give them that command; you cannot run it for them, it needs their terminal.
 4. **An item is named after the environment variable it becomes:** `^[A-Z][A-Z0-9_]*$`,
    e.g. `ANALYTICS_API_KEY`, `DEPLOY_AUDIT_AWS_SECRET_ACCESS_KEY`.
 5. **Commit `development.keychain-db` after every `keychain_set`.** That commit is how
@@ -36,12 +38,14 @@ not change the file, so `git status` stays clean; only `keychain_set` / `store` 
 ./scripts/keychain_list.ts                                # item names, never values
 ./scripts/keychain_exec.ts <NAME>... -- <command> [args]  # run a command with the items as env vars
 ./scripts/keychain_set.ts <NAME>                          # store or replace an item; the value is typed into a macOS dialog
+./scripts/keychain_unlock.ts                              # the user runs it: unlock by typing the password in the terminal
 ./scripts/keychain_create.ts                              # once per project, when the file does not exist
 ```
 
 Run them from the repo root. A command that waits on the user is waiting on a macOS dialog
 (the value prompt titled "Development keychain", or the keychain's unlock prompt). Tell the
-user to look for it, possibly behind other windows; do not kill and retry.
+user to look for it, possibly behind other windows; do not kill and retry. If they cannot
+find it or prefer the terminal, `./scripts/keychain_unlock.ts` unlocks the keychain there.
 
 ## Using a secret
 
