@@ -44,10 +44,8 @@ export class DevKeychain {
 
   /** Stores the value typed into a macOS hidden-input dialog, replacing an existing item. */
   set(name: string) {
-    const problem = this.problemWith([name]);
+    const problem = this.problemUnlocking([name]);
     if (problem) return Result.failure(problem);
-    const { failure } = this.unlock();
-    if (failure) return Result.failure(failure);
     const value = execFileSync(
       "osascript",
       [
@@ -62,10 +60,8 @@ export class DevKeychain {
 
   /** Stores a value this process generated (a minted access key), replacing an existing item. */
   store(name: string, value: string) {
-    const problem = this.problemWith([name]);
+    const problem = this.problemUnlocking([name]);
     if (problem) return Result.failure(problem);
-    const { failure } = this.unlock();
-    if (failure) return Result.failure(failure);
     // `security -i` reads the command from stdin, which keeps the value out of `ps`;
     // `-X` takes it as hex, so nothing in it needs quoting.
     execFileSync("security", ["-i"], {
@@ -90,10 +86,8 @@ export class DevKeychain {
   }
 
   secrets(names: string[]) {
-    const problem = this.problemWith(names);
+    const problem = this.problemUnlocking(names);
     if (problem) return Result.failure(problem);
-    const { failure } = this.unlock();
-    if (failure) return Result.failure(failure);
     return Result.success(
       Object.fromEntries(
         names.map(name => [
@@ -120,6 +114,10 @@ export class DevKeychain {
       case "unlock_failed":
         return "development.keychain-db was not unlocked: use the team's keychain password, not your Mac login password";
     }
+  }
+
+  private problemUnlocking(names: string[]) {
+    return this.problemWith(names) ?? this.unlock().failure;
   }
 
   // SecKeychainGetStatus through osascript: no `security` subcommand reports the lock state

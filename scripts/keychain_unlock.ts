@@ -10,8 +10,6 @@ import { z } from "zod";
 
 import { DevKeychain } from "./keychain/dev-keychain.js";
 
-const PASSWORD_TIMEOUT_MS = 10 * 60 * 1000;
-
 function askInOrcaTab(): void {
   const { handle } = z
     .object({ result: z.object({ terminal: z.object({ handle: z.string() }) }) })
@@ -38,7 +36,7 @@ function askInOrcaTab(): void {
   console.log('waiting for the password in the Orca terminal tab "Unlock dev keychain"');
   const { error } = spawnSync(
     "orca",
-    ["terminal", "wait", "--terminal", handle, "--for", "exit", "--timeout-ms", String(PASSWORD_TIMEOUT_MS)],
+    ["terminal", "wait", "--terminal", handle, "--for", "exit", "--timeout-ms", String(10 * 60 * 1000)],
     { stdio: "ignore" }
   );
   if (error) throw error;
