@@ -25,8 +25,8 @@ database dumps.
 ## What it looks like
 
 ```bash
-./scripts/keychain_create.ts                  # once per project; macOS asks for a new password
-./scripts/keychain_set.ts ANALYTICS_API_KEY   # macOS dialog with a hidden field for the value
+./scripts/keychain_create.ts                  # once per project; asks for a new password
+./scripts/keychain_set.ts ANALYTICS_API_KEY   # asks for the value at a hidden prompt
 ./scripts/keychain_list.ts                    # item names, never values
 
 # Run a command with the named items in its environment
@@ -41,7 +41,7 @@ new tab and the agent's command waits for it (D6).
 
 ### D1 — A real macOS keychain file, at `development.keychain-db` in the repo root
 
-`security create-keychain -P <path>` makes a self-contained encrypted file, and
+`security create-keychain <path>` makes a self-contained encrypted file, and
 `security find-generic-password -w -s <name> <path>` reads one item from it. Locking, the
 password prompt and the unlock timeout are all macOS's; the repo adds no crypto of its own.
 The file is not added to the user's keychain search list, so it does not show up in other
@@ -61,7 +61,7 @@ There are five scripts (`keychain_create`, `keychain_unlock`, `keychain_set`,
 `keychain_list`, `keychain_exec`) and no `get`. An item is named after the environment
 variable it becomes, and `keychain_exec.ts <NAME>… -- <command>` runs the command with those set, so a key never
 has to be printed into a terminal or an agent transcript to be used. `set` collects the
-value in a macOS hidden-input dialog: it works whether the developer or the agent launches
+value at a hidden prompt (D6): it works whether the developer or the agent launches
 the command, and the agent never sees what was typed. Scripts use `DevKeychain.secrets()`
 and hand the values straight to an SDK client; `DevKeychain.store()` writes a credential a
 script minted itself.
@@ -78,7 +78,7 @@ A keychain file is bound to its password, so each project creates its own with
 `security` would otherwise read a missing file as an empty keychain and report every item
 as "could not be found".
 
-### D6 — The password is asked for in the terminal, never in a macOS dialog
+### D6 — Everything is asked for in a terminal, never in a macOS dialog
 
 Reading a locked keychain through `security` opens a macOS dialog, often behind other
 windows, and the command hangs until someone finds it. `DevKeychain` therefore checks the
@@ -87,8 +87,18 @@ lock state first and, when it is locked, has `security unlock-keychain` ask in a
 - the one the command runs in, or
 - for an agent inside Orca, a new tab running `keychain_unlock.ts`, which closes when done.
 
-With neither, the command fails and names `keychain_unlock.ts`. `security` reads the
-password itself, so it stays out of the scripts, the agent and the shell history.
+With neither, the command fails and names the script to run in a terminal. `security`
+reads the password itself, so it stays out of the scripts, the agent and the shell history.
+`keychain_create.ts` (the new password) and `keychain_set.ts` (the value) ask the same way.
+
+### D7 — One unlock covers every worktree
+
+macOS unlocks a keychain by its path, so each worktree's own file would need its own unlock.
+`DevKeychain` instead opens one copy in the git directory the worktrees share
+(`git rev-parse --git-common-dir`) and replaces it with the worktree's file whenever the two
+differ. The copy stays unlocked across that, because every version of the file descends from
+the same `create-keychain`. A write goes to the copy and is then copied back to the
+worktree's file, which is the one to commit.
 
 ## Key files
 
