@@ -6,8 +6,9 @@ A macOS keychain file, `development.keychain-db`, lives at the repo root and hol
 secrets a developer or an agent session needs on a laptop: an analytics read key, a logs
 token, a cloud access key scoped to one dev script. The file is encrypted with one password
 the team shares out of band. A script reads an item through `/usr/bin/security`; when the
-keychain is locked, `security` asks for the password in the terminal. The password never passes through
-the script or the agent, and a value reaches a command only as an environment variable.
+keychain is locked, `security` asks for the password in the terminal. The password never
+passes through the script or the agent, and a value reaches a command only as an
+environment variable.
 
 How to use it is the `dev-keychain` skill (`.claude/skills/dev-keychain/SKILL.md`).
 
@@ -33,9 +34,8 @@ database dumps.
 ```
 
 Locked keychain → terminal prompt → the developer types the password → the command runs.
-Unlocked → no prompt. An agent's shell has no terminal: there the command fails at once and
-names `./scripts/keychain_unlock.ts`, which inside Orca opens a terminal tab with the prompt
-and waits for it (D6).
+Unlocked → no prompt. An agent's shell has no terminal, so inside Orca the prompt opens in a
+new tab and the agent's command waits for it (D6).
 
 ## Decisions
 
@@ -82,13 +82,13 @@ as "could not be found".
 
 Reading a locked keychain through `security` opens a macOS dialog, often behind other
 windows, and the command hangs until someone finds it. `DevKeychain` therefore checks the
-lock state before every read and write and runs `security unlock-keychain` on the terminal
-when it is locked. `security` reads the password itself, so it stays out of the script and
-the shell history. The lock state comes from `SecKeychainGetStatus`, called through
-`osascript`, because no `security` subcommand reports it.
+lock state first and, when it is locked, has `security unlock-keychain` ask in a terminal:
 
-Without a terminal the call fails with `locked` instead of waiting. Only
-`keychain_unlock.ts` opens an Orca tab, so a library call never does.
+- the one the command runs in, or
+- for an agent inside Orca, a new tab running `keychain_unlock.ts`, which closes when done.
+
+With neither, the command fails and names `keychain_unlock.ts`. `security` reads the
+password itself, so it stays out of the scripts, the agent and the shell history.
 
 ## Key files
 

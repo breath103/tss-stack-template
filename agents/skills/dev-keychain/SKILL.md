@@ -12,8 +12,9 @@ access key scoped to one dev script.
 
 Every read and write goes through `/usr/bin/security`. When the keychain is locked, the
 user types its password at a terminal prompt, never in a macOS dialog; the password and
-the values never pass through the agent. It locks after 7 days idle and on logout or reboot. Reading it does
-not change the file, so `git status` stays clean; only `keychain_set` / `store` change it.
+the values never pass through the agent. It locks after 7 days idle and on logout or
+reboot. Reading it does not change the file, so `git status` stays clean; only
+`keychain_set` / `store` change it.
 
 ## Rules
 
@@ -24,8 +25,7 @@ not change the file, so `git status` stays clean; only `keychain_set` / `store` 
    macOS collects the value in a hidden-input dialog.
 3. **Never call `security` on `development.keychain-db` yourself.**
    `scripts/keychain/dev-keychain.ts` (`DevKeychain`) is the only code that calls `security`.
-   When a command fails with "development.keychain-db is locked", follow
-   [Unlocking](#unlocking). Never ask for the password in chat.
+   Never ask for the password in chat either: the command that needs it asks for it.
 4. **An item is named after the environment variable it becomes:** `^[A-Z][A-Z0-9_]*$`,
    e.g. `ANALYTICS_API_KEY`, `DEPLOY_AUDIT_AWS_SECRET_ACCESS_KEY`.
 5. **Commit `development.keychain-db` after every `keychain_set`.** That commit is how
@@ -37,26 +37,21 @@ not change the file, so `git status` stays clean; only `keychain_set` / `store` 
 ./scripts/keychain_list.ts                                # item names, never values
 ./scripts/keychain_exec.ts <NAME>... -- <command> [args]  # run a command with the items as env vars
 ./scripts/keychain_set.ts <NAME>                          # store or replace an item; the value is typed into a macOS dialog
-./scripts/keychain_unlock.ts                              # ask for the password in the terminal when locked
+./scripts/keychain_unlock.ts                              # unlock ahead of time; every other command asks by itself
 ./scripts/keychain_create.ts                              # once per project, when the file does not exist
 ```
 
-Run them from the repo root. `keychain_set.ts` and `keychain_create.ts` wait on a macOS
-dialog for the new value or the new password. Tell the user to look for it, possibly behind
-other windows; do not kill and retry.
+Run them from the repo root.
 
-## Unlocking
+**Locked keychain.** The command asks for the password itself and carries on once it is
+typed. When you run it inside Orca, the prompt opens in a new tab, "Unlock dev keychain":
+tell the user it is waiting, and give the command a 10-minute timeout. Outside Orca your
+shell has no terminal to ask in, so the command fails; ask the user to run
+`./scripts/keychain_unlock.ts` in theirs. Each worktree's copy of the file is unlocked
+separately.
 
-- **The user runs a script in their terminal:** it asks for the password there and carries on.
-- **You run it:** your shell has no terminal, so it fails at once with
-  "development.keychain-db is locked". Run `./scripts/keychain_unlock.ts` with a 10-minute
-  timeout, or in the background. Inside Orca it opens the tab "Unlock dev keychain", where
-  the user types the password, and returns when they have; tell them it is waiting. Then run
-  your command again.
-- **Outside Orca** `keychain_unlock.ts` fails for you the same way: ask the user to run it in
-  their own terminal window.
-
-Each worktree has its own copy of the file, and each copy is unlocked separately.
+**New values.** `keychain_set.ts` and `keychain_create.ts` wait on a macOS dialog. Tell the
+user to look for it, possibly behind other windows; do not kill and retry.
 
 ## Using a secret
 
@@ -146,7 +141,8 @@ at its prompt.
 | `development.keychain-db does not exist` | The project never created one | `./scripts/keychain_create.ts`, commit |
 | `SecKeychainSearchCopyNext: The specified item could not be found in the keychain.` (exit 44) | The name is not in this branch's file | `keychain_list.ts`; then `keychain_set.ts <NAME>`, or merge the branch that added it |
 | `"x" is not an item name` | Lowercase or a dash in the name | Use the environment-variable form |
-| `development.keychain-db is locked` | No terminal to ask for the password in | [Unlocking](#unlocking) |
+| `development.keychain-db is locked` | No terminal to ask for the password in, and not inside Orca | The user runs `./scripts/keychain_unlock.ts` in a terminal |
+| `development.keychain-db is still locked` | Three wrong passwords, or the tab was closed | Run it again |
 | `User canceled. (-128)` | The value dialog was dismissed | Run it again |
 | `User interaction is not allowed.` | No desktop session (SSH, a headless runner) to show the value dialog | Run it in the Mac's logged-in desktop session |
 | `spawnSync security ENOENT` | Not macOS | The keychain is macOS only |

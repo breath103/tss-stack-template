@@ -4,14 +4,15 @@ import path from "node:path";
 
 import { Result, type ResultOf } from "@kurtlee/result.ts";
 import { findProjectRoot, loadConfig } from "shared/config";
+import { z } from "zod";
 
 /**
  * `development.keychain-db`: the macOS keychain file committed at the repo root, holding
- * development-side secrets. Every read and write goes through `/usr/bin/security`, which on
- * a locked keychain opens a macOS password dialog: a method that needs it unlocked calls
- * `unlock()` first. `security` reads the password from the terminal itself, so it never
- * reaches this process. No method returns a secret to a caller that would print it:
- * `secrets()` exists to become a child process's environment or an SDK client's credentials.
+ * development-side secrets. Every read and write goes through `/usr/bin/security`, which
+ * answers a locked keychain with a macOS password dialog, so each one calls `open()` first:
+ * it has `security` ask in a terminal, and the password never reaches this process. No
+ * method returns a secret to a caller that would print it: `secrets()` exists to become a
+ * child process's environment or an SDK client's credentials.
  */
 export class DevKeychain {
   private static readonly NAME = /^[A-Z][A-Z0-9_]*$/;
@@ -31,21 +32,14 @@ export class DevKeychain {
     });
   }
 
-  /** Asks for the password in the terminal when the keychain is locked. */
   unlock() {
-    const problem = this.problemWith([]);
-    if (problem) return Result.failure(problem);
-    if (!this.isLocked()) return Result.success(null);
-    if (!process.stdin.isTTY) return Result.failure({ code: "locked" });
-    const { status, error } = spawnSync("security", ["unlock-keychain", this.file], { stdio: "inherit" });
-    if (error) throw error;
-    return status === 0 ? Result.success(null) : Result.failure({ code: "unlock_failed" });
+    return this.open([]);
   }
 
   /** Stores the value typed into a macOS hidden-input dialog, replacing an existing item. */
   set(name: string) {
-    const problem = this.problemUnlocking([name]);
-    if (problem) return Result.failure(problem);
+    const { failure } = this.open([name]);
+    if (failure) return Result.failure(failure);
     const value = execFileSync(
       "osascript",
       [
@@ -60,8 +54,8 @@ export class DevKeychain {
 
   /** Stores a value this process generated (a minted access key), replacing an existing item. */
   store(name: string, value: string) {
-    const problem = this.problemUnlocking([name]);
-    if (problem) return Result.failure(problem);
+    const { failure } = this.open([name]);
+    if (failure) return Result.failure(failure);
     // `security -i` reads the command from stdin, which keeps the value out of `ps`;
     // `-X` takes it as hex, so nothing in it needs quoting.
     execFileSync("security", ["-i"], {
@@ -86,8 +80,8 @@ export class DevKeychain {
   }
 
   secrets(names: string[]) {
-    const problem = this.problemUnlocking(names);
-    if (problem) return Result.failure(problem);
+    const { failure } = this.open(names);
+    if (failure) return Result.failure(failure);
     return Result.success(
       Object.fromEntries(
         names.map(name => [
@@ -109,39 +103,59 @@ export class DevKeychain {
         return "development.keychain-db does not exist: create it once with ./scripts/keychain_create.ts";
       case "no_value_entered":
         return "no value entered";
-      case "locked":
-        return "development.keychain-db is locked and there is no terminal here to type its password in. Run ./scripts/keychain_unlock.ts (inside Orca it opens a terminal tab that asks for the password; elsewhere the user runs it in their own terminal window), then run this command again";
+      case "no_terminal":
+        return "development.keychain-db is locked: run ./scripts/keychain_unlock.ts in a terminal";
       case "unlock_failed":
-        return "development.keychain-db was not unlocked: use the team's keychain password, not your Mac login password";
+        return "development.keychain-db is still locked: nobody typed the right password";
     }
   }
 
-  private problemUnlocking(names: string[]) {
-    return this.problemWith(names) ?? this.unlock().failure;
+  private open(names: string[]) {
+    const problem = this.problemWith(names);
+    if (problem) return Result.failure(problem);
+    if (!this.isLocked()) return Result.success(null);
+    if (process.stdin.isTTY) this.askHere();
+    else if (process.env.ORCA_TAB_ID || process.env.ORCA_CLI_COMMAND) this.askInOrcaTab();
+    else return Result.failure({ code: "no_terminal" });
+    return this.isLocked() ? Result.failure({ code: "unlock_failed" }) : Result.success(null);
   }
 
-  // SecKeychainGetStatus through osascript: no `security` subcommand reports the lock state
-  // (`unlock-keychain -p ''` fails the same way locked or not). 1 is kSecUnlockStateStatus.
-  private isLocked() {
-    const status = execFileSync(
-      "osascript",
-      [
-        "-l",
-        "JavaScript",
-        "-e",
-        `ObjC.import("Security");
-        function run([file]) {
-          const keychain = Ref();
-          const status = Ref();
-          const error = $.SecKeychainOpen(file, keychain) || $.SecKeychainGetStatus(keychain[0], status);
-          if (error) throw new Error("SecKeychainGetStatus: OSStatus " + error);
-          return status[0];
-        }`,
-        this.file,
-      ],
+  private askHere() {
+    console.error("The dev keychain is locked. Type the team's keychain password, not your Mac login password.");
+    for (let attempt = 0; attempt < 3 && this.isLocked(); attempt++) {
+      spawnSync("security", ["unlock-keychain", this.file], { stdio: "inherit" });
+    }
+  }
+
+  /** An agent's shell has no terminal: open one for the user and wait until it closes. */
+  private askInOrcaTab() {
+    const command = `cd '${path.dirname(this.file)}' && clear && exec ./scripts/keychain_unlock.ts`;
+    const created = execFileSync(
+      "orca",
+      ["terminal", "create", "--title", "Unlock dev keychain", "--command", command, "--focus", "--json"],
       { encoding: "utf8" }
     );
-    return (Number(status) & 1) === 0;
+    const { handle } = z
+      .object({ result: z.object({ terminal: z.object({ handle: z.string() }) }) })
+      .parse(JSON.parse(created)).result.terminal;
+    console.error('Waiting for the keychain password in the Orca tab "Unlock dev keychain"');
+    spawnSync("orca", ["terminal", "wait", "--terminal", handle, "--for", "exit", "--timeout-ms", "600000"]);
+  }
+
+  // SecKeychainGetStatus: the only lock check that opens no dialog and needs no password.
+  // Bit 1 is kSecUnlockStateStatus.
+  private isLocked() {
+    const script = `
+      ObjC.import("Security");
+      function run([file]) {
+        const keychain = Ref(), status = Ref();
+        $.SecKeychainOpen(file, keychain);
+        $.SecKeychainGetStatus(keychain[0], status);
+        return (status[0] & 1) === 0;
+      }`;
+    return (
+      execFileSync("osascript", ["-l", "JavaScript", "-e", script, this.file], { encoding: "utf8" }).trim() === "true"
+    );
   }
 
   // `security` reads a missing keychain file as an empty one: `dump-keychain` exits 0 with
