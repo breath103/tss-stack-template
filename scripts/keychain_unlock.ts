@@ -1,5 +1,5 @@
 #!/usr/bin/env -S node --import tsx
-// Unlock development.keychain-db by typing its password in the terminal instead of the macOS dialog.
+// Unlock development.keychain-db for every worktree, by typing its password in the terminal.
 //
 //   ./scripts/keychain_unlock.ts
 import { DevKeychain } from "./keychain/dev-keychain.js";
