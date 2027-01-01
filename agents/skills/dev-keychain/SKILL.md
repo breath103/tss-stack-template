@@ -10,10 +10,11 @@ encrypted with one password the team shares out of band. It holds the secrets a 
 or an agent session needs on a laptop: an analytics read key, a logs/traces token, a cloud
 access key scoped to one dev script.
 
-Every read and write goes through `/usr/bin/security`. When the keychain is locked, macOS
-shows its own password dialog to the user; the password and the values never pass
-through the agent. It locks after 7 days idle and on logout or reboot. Reading it does
-not change the file, so `git status` stays clean; only `keychain_set` / `store` change it.
+Every read and write goes through `/usr/bin/security`. When the keychain is locked, the
+user types its password at a terminal prompt, never in a macOS dialog; the password and
+the values never pass through the agent. It locks after 7 days idle and on logout or
+reboot. Reading it does not change the file, so `git status` stays clean; only
+`keychain_set` / `store` change it.
 
 ## Rules
 
@@ -24,9 +25,7 @@ not change the file, so `git status` stays clean; only `keychain_set` / `store` 
    macOS collects the value in a hidden-input dialog.
 3. **Never call `security` on `development.keychain-db` yourself.**
    `scripts/keychain/dev-keychain.ts` (`DevKeychain`) is the only code that calls `security`.
-   The user types the password in one of two places: the macOS dialog, or
-   `./scripts/keychain_unlock.ts` in their own terminal window. When they ask to unlock from
-   the terminal, give them that command; you cannot run it for them, it needs their terminal.
+   Never ask for the password in chat either: the command that needs it asks for it.
 4. **An item is named after the environment variable it becomes:** `^[A-Z][A-Z0-9_]*$`,
    e.g. `ANALYTICS_API_KEY`, `DEPLOY_AUDIT_AWS_SECRET_ACCESS_KEY`.
 5. **Commit `development.keychain-db` after every `keychain_set`.** That commit is how
@@ -38,14 +37,21 @@ not change the file, so `git status` stays clean; only `keychain_set` / `store` 
 ./scripts/keychain_list.ts                                # item names, never values
 ./scripts/keychain_exec.ts <NAME>... -- <command> [args]  # run a command with the items as env vars
 ./scripts/keychain_set.ts <NAME>                          # store or replace an item; the value is typed into a macOS dialog
-./scripts/keychain_unlock.ts                              # the user runs it: unlock by typing the password in the terminal
+./scripts/keychain_unlock.ts                              # unlock ahead of time; every other command asks by itself
 ./scripts/keychain_create.ts                              # once per project, when the file does not exist
 ```
 
-Run them from the repo root. A command that waits on the user is waiting on a macOS dialog
-(the value prompt titled "Development keychain", or the keychain's unlock prompt). Tell the
-user to look for it, possibly behind other windows; do not kill and retry. If they cannot
-find it or prefer the terminal, `./scripts/keychain_unlock.ts` unlocks the keychain there.
+Run them from the repo root.
+
+**Locked keychain.** The command asks for the password itself and carries on once it is
+typed. When you run it inside Orca, the prompt opens in a new tab, "Unlock dev keychain":
+tell the user it is waiting, and give the command a 10-minute timeout. Outside Orca your
+shell has no terminal to ask in, so the command fails; ask the user to run
+`./scripts/keychain_unlock.ts` in theirs. Each worktree's copy of the file is unlocked
+separately.
+
+**New values.** `keychain_set.ts` and `keychain_create.ts` wait on a macOS dialog. Tell the
+user to look for it, possibly behind other windows; do not kill and retry.
 
 ## Using a secret
 
@@ -97,8 +103,7 @@ the same way, and tells the user to commit `development.keychain-db`.
    one project. The ciphertext stays in git history forever, so a cracked password must
    cost as little as possible.
 2. `./scripts/keychain_set.ts <NAME>`, with `<NAME>` the environment variable the consumer
-   reads. Tell the user a dialog is waiting for the value; a locked keychain then asks for
-   its password too.
+   reads. Tell the user a dialog is waiting for the value.
 3. `./scripts/keychain_list.ts` shows the new name.
 4. Commit `development.keychain-db`.
 5. Write the consumer (a skill's `keychain_exec.ts` call or a script's `DevKeychain`), and
@@ -127,7 +132,7 @@ manager. Commit the file. Every item's account is `<tss.json project>-dev`, so r
 `project` makes the existing items unreadable.
 
 A new teammate or a new machine needs no setup: pull, run a command, type the password
-into the dialog.
+at its prompt.
 
 ## Troubleshooting
 
@@ -136,8 +141,10 @@ into the dialog.
 | `development.keychain-db does not exist` | The project never created one | `./scripts/keychain_create.ts`, commit |
 | `SecKeychainSearchCopyNext: The specified item could not be found in the keychain.` (exit 44) | The name is not in this branch's file | `keychain_list.ts`; then `keychain_set.ts <NAME>`, or merge the branch that added it |
 | `"x" is not an item name` | Lowercase or a dash in the name | Use the environment-variable form |
-| `User canceled. (-128)` | The dialog was dismissed | Run it again |
-| `User interaction is not allowed.` | No desktop session (SSH, a headless runner) to show the dialog | Run it in the Mac's logged-in desktop session |
+| `development.keychain-db is locked` | No terminal to ask for the password in, and not inside Orca | The user runs `./scripts/keychain_unlock.ts` in a terminal |
+| `development.keychain-db is still locked` | Three wrong passwords, or the tab was closed | Run it again |
+| `User canceled. (-128)` | The value dialog was dismissed | Run it again |
+| `User interaction is not allowed.` | No desktop session (SSH, a headless runner) to show the value dialog | Run it in the Mac's logged-in desktop session |
 | `spawnSync security ENOENT` | Not macOS | The keychain is macOS only |
 | Merge conflict on `development.keychain-db` | It is binary; two branches each set an item | Take one side (`git checkout --theirs development.keychain-db`), then `keychain_set.ts` the other side's items again |
 | An untracked `.fl` + 8 hex characters file at the root | macOS's lock file beside the keychain | Already gitignored (`/.fl????????`); leave it |

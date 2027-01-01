@@ -6,8 +6,9 @@ A macOS keychain file, `development.keychain-db`, lives at the repo root and hol
 secrets a developer or an agent session needs on a laptop: an analytics read key, a logs
 token, a cloud access key scoped to one dev script. The file is encrypted with one password
 the team shares out of band. A script reads an item through `/usr/bin/security`; when the
-keychain is locked, macOS shows its own password dialog. The password never passes through
-the script or the agent, and a value reaches a command only as an environment variable.
+keychain is locked, `security` asks for the password in the terminal. The password never
+passes through the script or the agent, and a value reaches a command only as an
+environment variable.
 
 How to use it is the `dev-keychain` skill (`.claude/skills/dev-keychain/SKILL.md`).
 
@@ -32,10 +33,9 @@ database dumps.
 ./scripts/keychain_exec.ts ANALYTICS_API_KEY -- sh -c 'curl -s -H "Authorization: Bearer $ANALYTICS_API_KEY" …'
 ```
 
-Locked keychain → macOS dialog → the developer types the password → the command runs.
-Unlocked → no dialog. `./scripts/keychain_unlock.ts` unlocks it at a terminal prompt instead,
-for a developer who can't find the dialog or doesn't want it; `security` reads the password
-itself, so it stays out of the script and the shell history.
+Locked keychain → terminal prompt → the developer types the password → the command runs.
+Unlocked → no prompt. An agent's shell has no terminal, so inside Orca the prompt opens in a
+new tab and the agent's command waits for it (D6).
 
 ## Decisions
 
@@ -43,7 +43,7 @@ itself, so it stays out of the script and the shell history.
 
 `security create-keychain -P <path>` makes a self-contained encrypted file, and
 `security find-generic-password -w -s <name> <path>` reads one item from it. Locking, the
-password dialog and the unlock timeout are all macOS's; the repo adds no crypto of its own.
+password prompt and the unlock timeout are all macOS's; the repo adds no crypto of its own.
 The file is not added to the user's keychain search list, so it does not show up in other
 apps. Reading, locking and unlocking do not change the file's bytes, so using the keychain
 leaves `git status` clean; only `create` and `set`/`store` change it.
@@ -78,6 +78,18 @@ A keychain file is bound to its password, so each project creates its own with
 `security` would otherwise read a missing file as an empty keychain and report every item
 as "could not be found".
 
+### D6 — The password is asked for in the terminal, never in a macOS dialog
+
+Reading a locked keychain through `security` opens a macOS dialog, often behind other
+windows, and the command hangs until someone finds it. `DevKeychain` therefore checks the
+lock state first and, when it is locked, has `security unlock-keychain` ask in a terminal:
+
+- the one the command runs in, or
+- for an agent inside Orca, a new tab running `keychain_unlock.ts`, which closes when done.
+
+With neither, the command fails and names `keychain_unlock.ts`. `security` reads the
+password itself, so it stays out of the scripts, the agent and the shell history.
+
 ## Key files
 
 - `scripts/keychain/dev-keychain.ts` — `DevKeychain`, the only code that calls `security`
@@ -95,5 +107,5 @@ as "could not be found".
 - **Binary merges.** Two branches that each `set` an item conflict with no merge possible:
   take one side and `set` the other item again.
 - **macOS only.** CI never touches it.
-- **No Touch ID.** A keychain file's unlock dialog is password-only; biometrics exist only
+- **No Touch ID.** A keychain file is unlocked only with its password; biometrics exist only
   for the per-user data-protection keychain, which cannot be committed.
